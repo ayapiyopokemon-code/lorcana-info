@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}コレクション | ロルカナ カードDB{% endblock %}
+
+{% block extra_styles %}
+.col-wrapper { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem; }
+.page-title { font-size: 1.4rem; font-weight: 800; color: #1f2937; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
+/* 統計 */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.stat-card {
+  background: #fff; border-radius: 14px; padding: 1.1rem 1.2rem;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.07); border: 1.5px solid #f3f4f6;
+  text-align: center;
+}
+.stat-num { font-size: 2rem; font-weight: 800; color: var(--accent); }
+.stat-lbl { font-size: 0.78rem; color: #6b7280; margin-top: 0.2rem; }
+/* セット別進捗 */
+.set-progress-section { background: #fff; border-radius: 14px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; box-shadow: 0 2px 10px rgba(0,0,0,0.07); }
+.set-progress-title { font-size: 0.72rem; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem; }
+.set-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.8rem; }
+.set-name { font-size: 0.82rem; font-weight: 600; color: #374151; min-width: 200px; flex-shrink: 0; }
+.set-progress-bar-wrap { flex: 1; background: #f3f4f6; border-radius: 10px; height: 10px; overflow: hidden; }
+.set-progress-bar { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-light)); transition: width 0.5s ease; }
+.set-count { font-size: 0.78rem; color: #6b7280; min-width: 60px; text-align: right; }
+.set-pct { font-size: 0.78rem; font-weight: 700; color: var(--accent); min-width: 36px; text-align: right; }
+/* フィルター */
+.filter-bar {
+  display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;
+  background: #fff; border-radius: 12px; padding: 0.85rem 1.1rem;
+  margin-bottom: 1.25rem; box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+}
+.filter-bar select {
+  padding: 0.35rem 0.7rem; border-radius: 8px;
+  border: 1.5px solid #e5e7eb; font-size: 0.83rem;
+  background: #f9fafb; cursor: pointer; outline: none;
+}
+.filter-bar select:focus { border-color: var(--accent); }
+.filter-bar label { font-size: 0.83rem; color: #6b7280; }
+/* カードグリッド */
+.col-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+.col-card {
+  position: relative; cursor: pointer;
+  border-radius: 10px; overflow: hidden;
+  background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+  transition: transform 0.15s, box-shadow 0.15s;
+  aspect-ratio: 0.715;
+}
+.col-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.14); }
+.col-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.col-card .qty-badge {
+  position: absolute; bottom: 6px; right: 6px;
+  background: rgba(0,0,0,0.75); color: #fff;
+  border-radius: 8px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700;
+  backdrop-filter: blur(4px);
+}
+.col-card .foil-badge {
+  position: absolute; top: 5px; right: 5px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #fff; border-radius: 8px; padding: 1px 6px; font-size: 0.65rem; font-weight: 700;
+}
+.no-col-placeholder {
+  text-align: center; padding: 4rem 2rem; color: #9ca3af;
+}
+.no-col-placeholder i { font-size: 3rem; display: block; margin-bottom: 1rem; }
+{% endblock %}
+
+{% block content %}
+<div class="col-wrapper">
+  <div class="page-title">
+    <i class="bi bi-collection-fill" style="color:var(--accent);"></i>
+    マイコレクション
+  </div>
+
+  <!-- 統計カード -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-num">{{ total_owned }}</div>
+      <div class="stat-lbl"><i class="bi bi-layers me-1"></i>所持カード種類</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ total_cards }}</div>
+      <div class="stat-lbl"><i class="bi bi-grid me-1"></i>総カード種類（JP）</div>
+    </div>
+    {% if total_cards > 0 %}
+    <div class="stat-card">
+      <div class="stat-num" style="font-size:1.6rem;">{{ "%.1f"|format(total_owned / total_cards * 100) }}%</div>
+      <div class="stat-lbl"><i class="bi bi-trophy me-1"></i>コレクション達成率</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- セット別進捗 -->
+  {% if stats %}
+  <div class="set-progress-section">
+    <div class="set-progress-title"><i class="bi bi-bar-chart me-1"></i>セット別コレクション進捗</div>
+    {% for s in stats %}
+    {% set pct = (s.owned_cards / s.total_cards * 100) if s.total_cards > 0 else 0 %}
+    <div class="set-row">
+      <div class="set-name">{{ s.japan_name or s.set_name }}</div>
+      <div class="set-progress-bar-wrap">
+        <div class="set-progress-bar" style="width: {{ pct }}%;"></div>
+      </div>
+      <div class="set-count">{{ s.owned_cards }} / {{ s.total_cards }}</div>
+      <div class="set-pct">{{ "%.0f"|format(pct) }}%</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- フィルター -->
+  <div class="filter-bar">
+    <label>セット</label>
+    <select onchange="applyFilter()" id="fSet">
+      <option value="">すべて</option>
+      {% for s in sets %}
+      <option value="{{ s.id }}" {% if filters.set_code == s.id %}selected{% endif %}>
+        {{ s.japan_name or s.name }}
+      </option>
+      {% endfor %}
+    </select>
+
+    <label>インク</label>
+    <select onchange="applyFilter()" id="fInk">
+      <option value="">すべて</option>
+      {% for ink, label in INK_LABELS.items() %}
+      <option value="{{ ink }}" {% if filters.ink == ink %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+
+    <label>レアリティ</label>
+    <select onchange="applyFilter()" id="fRarity">
+      <option value="">すべて</option>
+      {% for r, lbl in RARITY_LABELS.items() %}
+      <option value="{{ r }}" {% if filters.rarity == r %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+
+    {% if filters.set_code or filters.ink or filters.rarity %}
+    <a href="/collection" style="font-size:0.82rem;color:#6b7280;text-decoration:none;">
+      <i class="bi bi-x-circle me-1"></i>リセット
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- カードグリッド -->
+  {% if owned_cards %}
+  <div class="col-grid">
+    {% for c in owned_cards %}
+    <div class="col-card" onclick="location.href='/cards/{{ c.id }}'">
+      {% if c.image_url %}
+      <img src="{{ c.image_url }}" alt="{{ c.full_name }}" loading="lazy"
+           onerror="this.style.display='none'">
+      {% endif %}
+      {% if c.quantity_foil > 0 %}
+      <span class="foil-badge"><i class="bi bi-stars"></i> {{ c.quantity_foil }}</span>
+      {% endif %}
+      <span class="qty-badge">×{{ c.quantity_normal + c.quantity_foil }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="no-col-placeholder">
+    <i class="bi bi-collection"></i>
+    <p style="font-size:1rem;font-weight:600;">まだコレクションがありません</p>
+    <p style="font-size:0.88rem;">カード詳細ページから所持枚数を登録できます</p>
+    <a href="/cards" class="btn-fetch" style="display:inline-block;margin-top:1rem;text-decoration:none;">
+      <i class="bi bi-grid-3x3-gap me-1"></i>カード一覧へ
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function applyFilter() {
+    const p = new URLSearchParams();
+    const s = document.getElementById('fSet').value;
+    const i = document.getElementById('fInk').value;
+    const r = document.getElementById('fRarity').value;
+    if (s) p.set('set_code', s);
+    if (i) p.set('ink', i);
+    if (r) p.set('rarity', r);
+    location.href = '/collection?' + p.toString();
+  }
+</script>
+{% endblock %}

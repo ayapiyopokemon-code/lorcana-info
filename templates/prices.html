@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+{% block title %}相場一覧 — ロルカナ カードDB{% endblock %}
+
+{% block extra_styles %}
+.page-header {
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  color: #fff;
+  padding: 2rem 0 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.page-header h1 { font-size: 1.6rem; font-weight: 700; margin: 0; }
+.page-header .sub { color: rgba(255,255,255,0.65); font-size: 0.85rem; margin-top: 0.25rem; }
+
+/* Filter bar */
+.filter-bar {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+  display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;
+}
+.filter-bar select {
+  border: 1.5px solid #e2e0ef;
+  border-radius: 8px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.88rem;
+  color: #333;
+  background: #fafafe;
+  cursor: pointer;
+}
+.filter-bar select:focus { outline: none; border-color: var(--accent); }
+.filter-label { font-size: 0.82rem; color: #666; font-weight: 600; }
+
+/* Stats row */
+.stats-bar {
+  display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem;
+}
+.stat-chip {
+  background: #fff;
+  border-radius: 20px;
+  padding: 0.3rem 0.9rem;
+  font-size: 0.82rem;
+  color: #555;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  display: flex; align-items: center; gap: 0.4rem;
+}
+.stat-chip b { color: var(--accent); }
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 4rem 1rem;
+  color: #888;
+}
+.empty-state .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
+.empty-state h4 { color: #555; }
+.btn-fetch-prices {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.6rem 1.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+  margin-top: 1rem;
+}
+.btn-fetch-prices:hover { background: #6d28d9; }
+
+/* Price table */
+.price-table-wrap {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+  overflow: hidden;
+}
+.price-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.price-table thead th {
+  background: var(--primary-dark);
+  color: rgba(255,255,255,0.85);
+  padding: 0.7rem 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  position: sticky; top: 0; z-index: 1;
+}
+.price-table thead th.sortable { cursor: pointer; user-select: none; }
+.price-table thead th.sortable:hover { color: #fff; background: var(--accent); }
+.price-table tbody tr { border-bottom: 1px solid #f0eef8; transition: background 0.1s; }
+.price-table tbody tr:hover { background: #f7f5ff; }
+.price-table td { padding: 0.6rem 0.9rem; vertical-align: middle; }
+
+/* No. column */
+.col-num { width: 60px; color: #999; text-align: center; font-size: 0.8rem; }
+/* カード名 */
+.col-name { font-weight: 600; color: #1a1025; }
+.col-name .version { color: #777; font-size: 0.82rem; font-weight: 400; }
+/* Rarity badge */
+.rarity-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rarity-E  { background: #fde68a; color: #92400e; }
+.rarity-EP { background: #fecaca; color: #991b1b; }
+.rarity-L  { background: #c4b5fd; color: #4c1d95; }
+.rarity-SR { background: #bfdbfe; color: #1e3a8a; }
+.rarity-R  { background: #bbf7d0; color: #14532d; }
+.rarity-UC { background: #e5e7eb; color: #374151; }
+.rarity-C  { background: #f3f4f6; color: #6b7280; }
+/* Price cells */
+.price-cell { text-align: right; white-space: nowrap; }
+.price-value { font-weight: 700; color: #1a1025; font-size: 0.95rem; }
+.price-foil  { color: #7c3aed; }
+.price-na    { color: #ccc; font-size: 0.8rem; }
+
+/* Source link */
+.source-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--accent); font-size: 0.78rem;
+  text-decoration: none; border-radius: 6px;
+  padding: 2px 8px; border: 1px solid #ddd6fe;
+  transition: background 0.1s;
+}
+.source-btn:hover { background: #ede9fe; color: var(--accent); }
+
+/* Meta info */
+.meta-row {
+  background: #f7f5ff;
+  border-top: 1px solid #ede9fe;
+  padding: 0.7rem 1.25rem;
+  font-size: 0.8rem;
+  color: #666;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1><i class="bi bi-currency-yen me-2"></i>カード相場一覧</h1>
+    <div class="sub">出典: <a href="https://www.lorhappy.com" target="_blank" class="text-white-50">ロルハッピー</a>（税込・販売価格）</div>
+  </div>
+</div>
+
+<div class="container pb-5">
+
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <span class="filter-label"><i class="bi bi-funnel me-1"></i>絞り込み</span>
+    <select id="selSet" onchange="applyFilters()">
+      <option value="">全セット</option>
+      {% for s in sets %}
+      <option value="{{ s.id }}" {% if filter_set == s.id|string %}selected{% endif %}>
+        {{ s.japan_name or s.name }}
+      </option>
+      {% endfor %}
+    </select>
+    <select id="selRarity" onchange="applyFilters()">
+      <option value="">全レアリティ</option>
+      {% for code, label in RARITY_SHORT_LABELS.items() %}
+      <option value="{{ code }}" {% if filter_rarity == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <span class="filter-label ms-2"><i class="bi bi-sort-down me-1"></i>並び替え</span>
+    <select id="selSort" onchange="applyFilters()">
+      <option value="number"     {% if sort == 'number' %}selected{% endif %}>カード番号順</option>
+      <option value="rarity"     {% if sort == 'rarity' %}selected{% endif %}>レアリティ順</option>
+      <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>価格が高い順</option>
+      <option value="price_asc"  {% if sort == 'price_asc' %}selected{% endif %}>価格が低い順</option>
+    </select>
+  </div>
+
+  <!-- Stats -->
+  {% if prices %}
+  <div class="stats-bar">
+    <div class="stat-chip"><i class="bi bi-card-list"></i><b>{{ prices|length }}</b> 件</div>
+    {% set enchanted = prices | selectattr('rarity','equalto','E') | list %}
+    {% set legendary = prices | selectattr('rarity','equalto','L') | list %}
+    {% if enchanted %}
+    <div class="stat-chip"><i class="bi bi-stars text-warning"></i>エンチャンテッド <b>{{ enchanted|length }}</b></div>
+    {% endif %}
+    {% if legendary %}
+    <div class="stat-chip"><i class="bi bi-trophy text-purple"></i>レジェンダリー <b>{{ legendary|length }}</b></div>
+    {% endif %}
+    {% if meta %}
+    <div class="stat-chip ms-auto"><i class="bi bi-clock"></i>最終取得: {{ meta[0].fetched_at[:16] if meta else '-' }}</div>
+    {% endif %}
+  </div>
+
+  <!-- Table -->
+  <div class="price-table-wrap">
+    <table class="price-table">
+      <thead>
+        <tr>
+          <th class="col-num">No.</th>
+          <th>カード名</th>
+          <th>レアリティ</th>
+          <th class="price-cell">通常</th>
+          <th class="price-cell">Foil</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in prices %}
+        <tr>
+          <td class="col-num">{{ p.set_number }}</td>
+          <td class="col-name">
+            {% set parts = p.card_name.split('-', 1) %}
+            {{ parts[0] }}
+            {% if parts|length > 1 %}
+            <span class="version"> — {{ parts[1] }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="rarity-badge rarity-{{ p.rarity }}">
+              {{ RARITY_SHORT_LABELS.get(p.rarity, p.rarity) }}
+            </span>
+          </td>
+          <td class="price-cell">
+            {% if p.price_normal %}
+            <span class="price-value">¥{{ "{:,}".format(p.price_normal) }}</span>
+            {% else %}
+            <span class="price-na">—</span>
+            {% endif %}
+          </td>
+          <td class="price-cell">
+            {% if p.price_foil %}
+            <span class="price-value price-foil">¥{{ "{:,}".format(p.price_foil) }}</span>
+            {% else %}
+            <span class="price-na">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if p.source_url %}
+            <a class="source-btn" href="{{ p.source_url }}" target="_blank">
+              <i class="bi bi-box-arrow-up-right"></i>購入
+            </a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if meta %}
+    <div class="meta-row">
+      <i class="bi bi-info-circle"></i>
+      出典: ロルハッピー（税込販売価格）— データは定期更新されません。最新価格はサイトでご確認ください。
+    </div>
+    {% endif %}
+  </div>
+
+  {% else %}
+  <!-- Empty state -->
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-currency-yen"></i></div>
+    <h4>相場データがまだありません</h4>
+    <p class="text-muted">「データ取得」→「相場取得（第9弾）」ボタンを押してください。<br>ロルハッピーから価格データを取得します（1〜2分）。</p>
+    <button class="btn-fetch-prices" onclick="fetchPrices('{{ filter_set or '9' }}')">
+      <i class="bi bi-cloud-download me-2"></i>相場を取得する
+    </button>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function applyFilters() {
+  const set    = document.getElementById('selSet').value;
+  const rarity = document.getElementById('selRarity').value;
+  const sort   = document.getElementById('selSort').value;
+  const params = new URLSearchParams();
+  if (set)    params.set('set', set);
+  if (rarity) params.set('rarity', rarity);
+  if (sort)   params.set('sort', sort);
+  location.href = '/prices?' + params.toString();
+}
+</script>
+{% endblock %}

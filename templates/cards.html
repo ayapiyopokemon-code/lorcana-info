@@ -1,0 +1,425 @@
+{% extends "base.html" %}
+{% block title %}カード一覧 | ロルカナ カードDB{% endblock %}
+
+{% block extra_styles %}
+.page-wrapper { display: flex; gap: 0; min-height: calc(100vh - 60px); }
+/* サイドバー */
+.filter-sidebar {
+  width: 240px; min-width: 240px;
+  background: #fff;
+  border-right: 1px solid #e5e7eb;
+  padding: 1.25rem 1rem;
+  position: sticky; top: 0; height: calc(100vh - 60px);
+  overflow-y: auto;
+}
+.filter-sidebar::-webkit-scrollbar { width: 4px; }
+.filter-sidebar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 2px; }
+.filter-section { margin-bottom: 1.4rem; }
+.filter-title {
+  font-size: 0.72rem; font-weight: 700; color: #6b7280;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 0.6rem;
+}
+.ink-filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ink-filter-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 3px solid transparent;
+  cursor: pointer; transition: transform 0.12s, box-shadow 0.12s;
+  padding: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.ink-filter-btn:hover { transform: scale(1.12); }
+.ink-filter-btn.active { border-color: #1f2937; box-shadow: 0 0 0 2px rgba(31,41,55,0.25); }
+.ink-filter-btn.Amber    { background: var(--ink-amber); }
+.ink-filter-btn.Amethyst { background: var(--ink-amethyst); }
+.ink-filter-btn.Emerald  { background: var(--ink-emerald); }
+.ink-filter-btn.Ruby     { background: var(--ink-ruby); }
+.ink-filter-btn.Sapphire { background: var(--ink-sapphire); }
+.ink-filter-btn.Steel    { background: var(--ink-steel); }
+.ink-filter-btn img { width: 22px; height: 22px; object-fit: contain; }
+.filter-checkbox { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; cursor: pointer; font-size: 0.83rem; }
+.filter-checkbox input { cursor: pointer; accent-color: var(--accent); }
+.cost-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.cost-btn {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 2px solid #e5e7eb;
+  background: #f9fafb; font-size: 0.78rem; font-weight: 700;
+  cursor: pointer; transition: all 0.12s;
+  display: flex; align-items: center; justify-content: center;
+}
+.cost-btn:hover { border-color: var(--accent); }
+.cost-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.filter-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 20px;
+  border: 2px solid #e5e7eb;
+  background: #f9fafb; font-size: 0.8rem; cursor: pointer;
+  transition: all 0.12s; margin-right: 4px; margin-bottom: 4px;
+}
+.filter-toggle.active { border-color: var(--accent); background: #ede9fe; color: var(--accent); font-weight: 600; }
+.btn-clear-filter {
+  width: 100%; padding: 0.4rem; border-radius: 8px;
+  border: 1px solid #e5e7eb; background: #f9fafb;
+  font-size: 0.8rem; cursor: pointer; color: #6b7280;
+  transition: background 0.12s;
+}
+.btn-clear-filter:hover { background: #f3f4f6; }
+/* メインエリア */
+.main-area { flex: 1; padding: 1.25rem 1.5rem; overflow-x: hidden; }
+.top-bar {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin-bottom: 1rem; flex-wrap: wrap;
+}
+.search-box {
+  flex: 1; min-width: 180px;
+  display: flex; align-items: center; gap: 0;
+  background: #fff; border: 1.5px solid #e5e7eb; border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.search-box i { padding: 0 0.75rem; color: #9ca3af; font-size: 1rem; }
+.search-box input {
+  flex: 1; border: none; outline: none; padding: 0.5rem 0.5rem 0.5rem 0;
+  font-size: 0.9rem; background: transparent;
+}
+.count-badge {
+  background: #ede9fe; color: var(--accent);
+  padding: 4px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 600;
+  white-space: nowrap;
+}
+/* カードグリッド */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+.card-item {
+  position: relative; cursor: pointer;
+  border-radius: 10px; overflow: hidden;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+  transition: transform 0.15s, box-shadow 0.15s;
+  aspect-ratio: 0.715;
+}
+.card-item:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+  z-index: 2;
+}
+.card-item img {
+  width: 100%; height: 100%; object-fit: cover;
+  display: block;
+}
+.card-item .card-overlay {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(transparent, rgba(0,0,0,0.75));
+  padding: 1.5rem 0.5rem 0.5rem;
+  opacity: 0; transition: opacity 0.15s;
+}
+.card-item:hover .card-overlay { opacity: 1; }
+.card-overlay-name { color: #fff; font-size: 0.7rem; font-weight: 700; line-height: 1.2; }
+.card-overlay-sub { color: rgba(255,255,255,0.75); font-size: 0.62rem; }
+.card-no-img {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0.75rem; text-align: center; gap: 6px;
+}
+.card-no-img .card-cost-circle {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: #1f2937; color: #fff; font-weight: 700; font-size: 0.8rem;
+  display: flex; align-items: center; justify-content: center;
+}
+.card-no-img .card-name-text { font-size: 0.7rem; font-weight: 600; color: #1f2937; line-height: 1.2; }
+.card-no-img .card-version-text { font-size: 0.6rem; color: #6b7280; }
+/* コレクションバッジ */
+.owned-badge {
+  position: absolute; top: 5px; right: 5px;
+  background: rgba(124,58,237,0.9); color: #fff;
+  border-radius: 12px; padding: 1px 7px; font-size: 0.68rem; font-weight: 700;
+  backdrop-filter: blur(4px);
+}
+/* ページネーション */
+.pagination-area { display: flex; justify-content: center; align-items: center; gap: 0.5rem; margin-top: 2rem; }
+.page-btn {
+  width: 36px; height: 36px; border-radius: 8px;
+  border: 1.5px solid #e5e7eb; background: #fff;
+  font-size: 0.85rem; cursor: pointer; transition: all 0.12s;
+  display: flex; align-items: center; justify-content: center;
+}
+.page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.page-info { font-size: 0.82rem; color: #6b7280; }
+/* セットフィルター */
+.set-select {
+  width: 100%; padding: 0.35rem 0.5rem; border-radius: 8px;
+  border: 1.5px solid #e5e7eb; font-size: 0.82rem;
+  background: #f9fafb; cursor: pointer; outline: none;
+}
+.set-select:focus { border-color: var(--accent); }
+/* Japan toggle */
+.japan-toggle-wrap { display: flex; align-items: center; gap: 8px; font-size: 0.83rem; }
+.japan-toggle-wrap input[type=checkbox] { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); cursor: pointer; }
+{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <!-- サイドバー -->
+  <div class="filter-sidebar">
+
+    <div class="filter-section">
+      <div class="filter-title"><i class="bi bi-funnel me-1"></i>フィルター</div>
+      <button class="btn-clear-filter" onclick="clearAllFilters()">
+        <i class="bi bi-x-circle me-1"></i>フィルターをリセット
+      </button>
+    </div>
+
+    <!-- 日本版のみ -->
+    <div class="filter-section">
+      <label class="japan-toggle-wrap">
+        <input type="checkbox" id="japanOnly" checked onchange="applyFilters()">
+        日本発売済みのみ
+      </label>
+    </div>
+
+    <!-- インク色 -->
+    <div class="filter-section">
+      <div class="filter-title">インク色</div>
+      <div class="ink-filter-row">
+        {% for ink, label in INK_LABELS.items() %}
+        <button class="ink-filter-btn {{ ink }}" data-ink="{{ ink }}"
+                title="{{ label }}" onclick="toggleInk(this)">
+          <img src="{{ INK_ICONS[ink] }}" alt="{{ label }}">
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Inkable -->
+    <div class="filter-section">
+      <div class="filter-title">インクウェル</div>
+      <div>
+        <span class="filter-toggle" id="inkable-all"   onclick="setInkable('', this)">すべて</span>
+        <span class="filter-toggle" id="inkable-yes"   onclick="setInkable('1', this)">インク可</span>
+        <span class="filter-toggle" id="inkable-no"    onclick="setInkable('0', this)">インク不可</span>
+      </div>
+    </div>
+
+    <!-- コスト -->
+    <div class="filter-section">
+      <div class="filter-title">コスト</div>
+      <div class="cost-row">
+        {% for i in range(11) %}
+        <button class="cost-btn" data-cost="{{ i }}" onclick="toggleCost(this)">{{ i }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- タイプ -->
+    <div class="filter-section">
+      <div class="filter-title">タイプ</div>
+      {% for type_en, type_jp in TYPE_LABELS.items() %}
+      <label class="filter-checkbox">
+        <input type="checkbox" class="type-check" value="{{ type_en }}" onchange="applyFilters()">
+        {{ type_jp }}
+      </label>
+      {% endfor %}
+    </div>
+
+    <!-- レアリティ -->
+    <div class="filter-section">
+      <div class="filter-title">レアリティ</div>
+      {% for rarity_en, rarity_jp in RARITY_LABELS.items() %}
+      <label class="filter-checkbox">
+        <input type="checkbox" class="rarity-check" value="{{ rarity_en }}" onchange="applyFilters()">
+        {{ rarity_jp }}
+      </label>
+      {% endfor %}
+    </div>
+
+    <!-- セット -->
+    <div class="filter-section">
+      <div class="filter-title">セット</div>
+      <select class="set-select" id="setFilter" onchange="applyFilters()">
+        <option value="">すべてのセット</option>
+        {% for s in sets %}
+        <option value="{{ s.id }}">
+          {% if s.japan_name %}{{ s.japan_name }}{% else %}{{ s.name }}{% endif %}
+          {% if not s.japan_released %} (未発売){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+  </div>
+
+  <!-- メインエリア -->
+  <div class="main-area">
+    <div class="top-bar">
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" id="searchInput" placeholder="カード名で検索..." oninput="onSearchInput()">
+      </div>
+      <span class="count-badge" id="countBadge">{{ card_count }} 枚</span>
+    </div>
+
+    <div class="cards-grid" id="cardsGrid">
+      <!-- JSで描画 -->
+    </div>
+
+    <div class="pagination-area" id="paginationArea"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let currentPage = 1;
+  let totalPages = 1;
+  let inkableState = '';
+  let searchTimer = null;
+
+  // 初期ロード
+  loadCards(1);
+
+  function onSearchInput() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { currentPage = 1; loadCards(1); }, 350);
+  }
+
+  function toggleInk(btn) {
+    btn.classList.toggle('active');
+    currentPage = 1;
+    applyFilters();
+  }
+
+  function setInkable(val, el) {
+    inkableState = val;
+    document.querySelectorAll('[id^="inkable-"]').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    currentPage = 1;
+    applyFilters();
+  }
+
+  function toggleCost(btn) {
+    btn.classList.toggle('active');
+    currentPage = 1;
+    applyFilters();
+  }
+
+  function applyFilters() { currentPage = 1; loadCards(1); }
+
+  function clearAllFilters() {
+    document.querySelectorAll('.ink-filter-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.cost-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.type-check, .rarity-check').forEach(c => c.checked = false);
+    document.getElementById('setFilter').value = '';
+    document.getElementById('searchInput').value = '';
+    document.getElementById('japanOnly').checked = true;
+    inkableState = '';
+    document.getElementById('inkable-all').classList.remove('active');
+    currentPage = 1;
+    loadCards(1);
+  }
+
+  function buildParams() {
+    const p = new URLSearchParams();
+    p.set('page', currentPage);
+    p.set('per_page', 60);
+    p.set('japan_only', document.getElementById('japanOnly').checked ? '1' : '0');
+    document.querySelectorAll('.ink-filter-btn.active').forEach(b => p.append('ink[]', b.dataset.ink));
+    if (inkableState !== '') p.set('inkable', inkableState);
+    document.querySelectorAll('.cost-btn.active').forEach(b => p.append('cost[]', b.dataset.cost));
+    document.querySelectorAll('.type-check:checked').forEach(c => p.append('type[]', c.value));
+    document.querySelectorAll('.rarity-check:checked').forEach(c => p.append('rarity[]', c.value));
+    const setVal = document.getElementById('setFilter').value;
+    if (setVal) p.append('set[]', setVal);
+    const q = document.getElementById('searchInput').value.trim();
+    if (q) p.set('q', q);
+    return p;
+  }
+
+  function loadCards(page) {
+    currentPage = page;
+    const params = buildParams();
+    fetch('/api/cards?' + params.toString())
+      .then(r => r.json())
+      .then(d => {
+        totalPages = d.total_pages;
+        renderCards(d.cards);
+        renderPagination(d.total, d.page, d.total_pages);
+        document.getElementById('countBadge').textContent = d.total + ' 枚';
+      })
+      .catch(() => {});
+  }
+
+  const INK_COLORS = {
+    Amber: '#F59E0B', Amethyst: '#8B5CF6', Emerald: '#10B981',
+    Ruby: '#EF4444', Sapphire: '#3B82F6', Steel: '#6B7280'
+  };
+
+  function renderCards(cards) {
+    const grid = document.getElementById('cardsGrid');
+    if (!cards.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:#9ca3af;"><i class="bi bi-search" style="font-size:2.5rem;"></i><p class="mt-2">カードが見つかりません</p></div>';
+      return;
+    }
+    grid.innerHTML = cards.map(c => {
+      const owned = (c.quantity_normal || 0) + (c.quantity_foil || 0);
+      const inkColor = INK_COLORS[c.ink] || '#6B7280';
+      const ownedBadge = owned > 0
+        ? `<span class="owned-badge"><i class="bi bi-check2"></i> ${owned}</span>` : '';
+      if (c.image_url) {
+        return `<div class="card-item" onclick="location.href='/cards/${c.id}'">
+          <img src="${c.image_url}" alt="${escHtml(c.full_name)}" loading="lazy"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="card-no-img" style="display:none;background:${inkColor}18;">
+            <div class="card-cost-circle" style="background:${inkColor}">${c.cost ?? '?'}</div>
+            <div class="card-name-text">${escHtml(c.name)}</div>
+            <div class="card-version-text">${escHtml(c.version || '')}</div>
+          </div>
+          <div class="card-overlay">
+            <div class="card-overlay-name">${escHtml(c.name)}</div>
+            <div class="card-overlay-sub">${escHtml(c.version || '')}</div>
+          </div>
+          ${ownedBadge}
+        </div>`;
+      } else {
+        return `<div class="card-item" onclick="location.href='/cards/${c.id}'"
+                    style="background:${inkColor}18;">
+          <div class="card-no-img">
+            <div class="card-cost-circle" style="background:${inkColor}">${c.cost ?? '?'}</div>
+            <div class="card-name-text">${escHtml(c.name)}</div>
+            <div class="card-version-text">${escHtml(c.version || '')}</div>
+          </div>
+          ${ownedBadge}
+        </div>`;
+      }
+    }).join('');
+  }
+
+  function renderPagination(total, page, totalPgs) {
+    const area = document.getElementById('paginationArea');
+    if (totalPgs <= 1) { area.innerHTML = ''; return; }
+    let html = `<button class="page-btn" onclick="loadCards(${page - 1})" ${page <= 1 ? 'disabled' : ''}>
+      <i class="bi bi-chevron-left"></i></button>`;
+    const start = Math.max(1, page - 2);
+    const end   = Math.min(totalPgs, page + 2);
+    if (start > 1) html += `<button class="page-btn" onclick="loadCards(1)">1</button>`;
+    if (start > 2) html += `<span class="page-info">…</span>`;
+    for (let i = start; i <= end; i++) {
+      html += `<button class="page-btn ${i === page ? 'active' : ''}" onclick="loadCards(${i})">${i}</button>`;
+    }
+    if (end < totalPgs - 1) html += `<span class="page-info">…</span>`;
+    if (end < totalPgs) html += `<button class="page-btn" onclick="loadCards(${totalPgs})">${totalPgs}</button>`;
+    html += `<button class="page-btn" onclick="loadCards(${page + 1})" ${page >= totalPgs ? 'disabled' : ''}>
+      <i class="bi bi-chevron-right"></i></button>`;
+    html += `<span class="page-info">${page} / ${totalPgs} ページ</span>`;
+    area.innerHTML = html;
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+{% endblock %}

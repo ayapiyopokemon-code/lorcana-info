@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}{{ card.full_name }} | ロルカナ カードDB{% endblock %}
+
+{% block extra_styles %}
+.detail-wrapper { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+.back-link { display: inline-flex; align-items: center; gap: 6px; color: #6b7280; font-size: 0.85rem; text-decoration: none; margin-bottom: 1.25rem; transition: color 0.12s; }
+.back-link:hover { color: var(--accent); }
+.detail-grid { display: grid; grid-template-columns: 280px 1fr; gap: 2rem; }
+@media (max-width: 640px) { .detail-grid { grid-template-columns: 1fr; } }
+/* 左カラム */
+.card-image-wrap { position: sticky; top: 1rem; }
+.card-image-wrap img { width: 100%; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.22); display: block; }
+.card-placeholder {
+  width: 100%; aspect-ratio: 0.715; border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.75rem; font-size: 0.9rem; color: #fff; font-weight: 600;
+}
+/* 右カラム */
+.card-full-name { font-size: 1.6rem; font-weight: 800; color: #1f2937; line-height: 1.2; margin-bottom: 0.3rem; }
+.card-version-sub { font-size: 1rem; color: #6b7280; margin-bottom: 1rem; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
+.meta-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 12px; border-radius: 20px;
+  font-size: 0.8rem; font-weight: 600;
+  background: #f3f4f6; color: #374151;
+  border: 1px solid #e5e7eb;
+}
+.meta-chip.ink-chip { color: #fff; border: none; }
+.meta-chip.Amber    { background: var(--ink-amber); }
+.meta-chip.Amethyst { background: var(--ink-amethyst); }
+.meta-chip.Emerald  { background: var(--ink-emerald); }
+.meta-chip.Ruby     { background: var(--ink-ruby); }
+.meta-chip.Sapphire { background: var(--ink-sapphire); }
+.meta-chip.Steel    { background: var(--ink-steel); }
+.rarity-Common      { background: #f3f4f6; color: #6b7280; }
+.rarity-Uncommon    { background: #dbeafe; color: #1d4ed8; }
+.rarity-Rare        { background: #fef9c3; color: #92400e; }
+.rarity-SuperRare   { background: #ede9fe; color: #5b21b6; }
+.rarity-Legendary   { background: #fef3c7; color: #92400e; border: 1px solid #fbbf24; }
+.rarity-Enchanted   { background: linear-gradient(135deg, #ede9fe, #fce7f3); color: #7c3aed; border: 1px solid #c4b5fd; }
+/* ステータス */
+.stats-row { display: flex; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.stat-box {
+  background: #fff; border-radius: 12px;
+  border: 1.5px solid #e5e7eb;
+  padding: 0.6rem 1.1rem; text-align: center; min-width: 70px;
+}
+.stat-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: #9ca3af; letter-spacing: 0.06em; }
+.stat-value { font-size: 1.5rem; font-weight: 800; color: #1f2937; }
+/* セクション */
+.detail-section { margin-bottom: 1.5rem; }
+.section-title {
+  font-size: 0.72rem; font-weight: 700; color: #6b7280;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 0.6rem; display: flex; align-items: center; gap: 5px;
+}
+/* アビリティ */
+.ability-card {
+  background: #fff; border-radius: 10px; padding: 0.85rem 1rem;
+  border: 1.5px solid #e5e7eb; margin-bottom: 0.6rem;
+}
+.ability-name {
+  font-weight: 700; font-size: 0.88rem; color: #1f2937; margin-bottom: 0.25rem;
+}
+.ability-text { font-size: 0.83rem; color: #374151; line-height: 1.6; white-space: pre-line; }
+.keyword-chip {
+  display: inline-block; background: #1f2937; color: #fff;
+  padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+  margin-right: 4px; margin-bottom: 4px;
+}
+.reminder-text { font-size: 0.76rem; color: #9ca3af; margin-top: 0.25rem; font-style: italic; }
+.flavor-text { font-style: italic; color: #6b7280; font-size: 0.88rem; line-height: 1.7; border-left: 3px solid #e5e7eb; padding-left: 1rem; }
+/* コレクション */
+.collection-panel {
+  background: #fff; border-radius: 14px; padding: 1.1rem 1.2rem;
+  border: 1.5px solid #e5e7eb; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+}
+.col-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+.col-label { font-size: 0.85rem; font-weight: 600; color: #374151; }
+.qty-control { display: flex; align-items: center; gap: 8px; }
+.qty-btn {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1.5px solid #e5e7eb; background: #f9fafb;
+  font-size: 1.1rem; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.12s; color: #374151;
+}
+.qty-btn:hover { border-color: var(--accent); color: var(--accent); background: #ede9fe; }
+.qty-num { font-size: 1.1rem; font-weight: 700; min-width: 24px; text-align: center; color: #1f2937; }
+.save-status { font-size: 0.75rem; color: #10B981; text-align: right; height: 1rem; }
+/* 購入リンク */
+.purchase-links { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.purchase-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0.45rem 1rem; border-radius: 8px;
+  background: #f9fafb; border: 1.5px solid #e5e7eb;
+  font-size: 0.82rem; font-weight: 600; color: #374151;
+  text-decoration: none; transition: all 0.12s;
+}
+.purchase-btn:hover { border-color: var(--accent); color: var(--accent); background: #ede9fe; }
+{% endblock %}
+
+{% block content %}
+<div class="detail-wrapper">
+  <a class="back-link" href="/cards">
+    <i class="bi bi-arrow-left"></i>カード一覧に戻る
+  </a>
+
+  <div class="detail-grid">
+    <!-- 左: カード画像 -->
+    <div class="card-image-wrap">
+      {% set ink_colors = {
+        'Amber': '#F59E0B', 'Amethyst': '#8B5CF6', 'Emerald': '#10B981',
+        'Ruby': '#EF4444', 'Sapphire': '#3B82F6', 'Steel': '#6B7280'
+      } %}
+      {% set bg_color = ink_colors.get(card.ink, '#6B7280') %}
+      {% if card.image_full_url %}
+        <img src="{{ card.image_full_url }}" alt="{{ card.full_name }}"
+             onerror="this.style.display='none';document.getElementById('cardPlaceholder').style.display='flex'">
+        <div id="cardPlaceholder" class="card-placeholder" style="background: {{ bg_color }}20; display:none;">
+          <i class="bi bi-image" style="font-size:2rem; color: {{ bg_color }};"></i>
+          <span style="color:#6b7280;">画像なし</span>
+        </div>
+      {% elif card.image_url %}
+        <img src="{{ card.image_url }}" alt="{{ card.full_name }}"
+             onerror="this.style.display='none';document.getElementById('cardPlaceholder').style.display='flex'">
+        <div id="cardPlaceholder" class="card-placeholder" style="background: {{ bg_color }}20; display:none;">
+          <i class="bi bi-image" style="font-size:2rem; color: {{ bg_color }};"></i>
+          <span style="color:#6b7280;">画像なし</span>
+        </div>
+      {% else %}
+        <div class="card-placeholder" style="background: {{ bg_color }}20;">
+          <i class="bi bi-image" style="font-size:2.5rem; color: {{ bg_color }};"></i>
+          <span style="color:#6b7280;">画像なし</span>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- 右: カード情報 -->
+    <div>
+      <div class="card-full-name">{{ card.name }}</div>
+      {% if card.version %}
+      <div class="card-version-sub">{{ card.version }}</div>
+      {% endif %}
+
+      <!-- メタ情報チップ -->
+      <div class="meta-row">
+        <span class="meta-chip ink-chip {{ card.ink }}">
+          <img src="{{ INK_ICONS.get(card.ink, '') }}" class="ink-sym" alt="">
+          {{ INK_LABELS.get(card.ink, card.ink) }}
+        </span>
+        {% if card.cost is not none %}
+        <span class="meta-chip"><i class="bi bi-droplet-fill me-1" style="color:#60a5fa;"></i>コスト {{ card.cost }}</span>
+        {% endif %}
+        {% if card.type %}
+        <span class="meta-chip">{{ TYPE_LABELS.get(card.type, card.type) }}</span>
+        {% endif %}
+        {% if card.rarity %}
+        {% set rarity_cls = card.rarity | replace(' ', '') %}
+        <span class="meta-chip rarity-{{ rarity_cls }}">{{ RARITY_LABELS.get(card.rarity, card.rarity) }}</span>
+        {% endif %}
+        {% if card.inkwell %}
+        <span class="meta-chip" style="background:#d1fae5;color:#065f46;">
+          <i class="bi bi-droplet me-1"></i>インク可
+        </span>
+        {% else %}
+        <span class="meta-chip" style="background:#fee2e2;color:#991b1b;">
+          <i class="bi bi-droplet-half me-1"></i>インク不可
+        </span>
+        {% endif %}
+        {% if card.set_name %}
+        <span class="meta-chip">
+          <i class="bi bi-collection me-1"></i>
+          {{ card.set_name }}{% if card.set_number %} #{{ card.set_number }}{% endif %}
+        </span>
+        {% endif %}
+      </div>
+
+      <!-- ステータス (キャラのみ) -->
+      {% if card.type == 'Character' and (card.strength is not none or card.willpower is not none or card.lore is not none) %}
+      <div class="detail-section">
+        <div class="section-title"><i class="bi bi-bar-chart-fill"></i>ステータス</div>
+        <div class="stats-row">
+          {% if card.strength is not none %}
+          <div class="stat-box">
+            <div class="stat-label">⚔️ 強さ</div>
+            <div class="stat-value">{{ card.strength }}</div>
+          </div>
+          {% endif %}
+          {% if card.willpower is not none %}
+          <div class="stat-box">
+            <div class="stat-label">🛡️ 耐久</div>
+            <div class="stat-value">{{ card.willpower }}</div>
+          </div>
+          {% endif %}
+          {% if card.lore is not none %}
+          <div class="stat-box">
+            <div class="stat-label">✨ ローア</div>
+            <div class="stat-value">{{ card.lore }}</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- アビリティ -->
+      {% if abilities %}
+      <div class="detail-section">
+        <div class="section-title"><i class="bi bi-lightning-fill"></i>アビリティ</div>
+        {% for ab in abilities %}
+        <div class="ability-card">
+          {% if ab.get('type') == 'keyword' or ab.get('keyword') %}
+            <span class="keyword-chip">{{ ab.get('name') or ab.get('keyword') }}</span>
+            {% if ab.get('keywordValue') %}
+            <span class="keyword-chip" style="background:var(--accent);">{{ ab.keywordValue }}</span>
+            {% endif %}
+            {% if ab.get('reminderText') %}
+            <div class="reminder-text">{{ ab.reminderText }}</div>
+            {% endif %}
+          {% else %}
+            {% if ab.get('name') %}
+            <div class="ability-name">{{ ab.name }}</div>
+            {% endif %}
+            {% if ab.get('fullText') %}
+            <div class="ability-text">{{ ab.fullText }}</div>
+            {% endif %}
+            {% if ab.get('reminderText') and ab.get('reminderText') != ab.get('fullText') %}
+            <div class="reminder-text">{{ ab.reminderText }}</div>
+            {% endif %}
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- フレーバーテキスト -->
+      {% if card.flavor_text %}
+      <div class="detail-section">
+        <div class="section-title"><i class="bi bi-chat-quote"></i>フレーバーテキスト</div>
+        <div class="flavor-text">{{ card.flavor_text }}</div>
+      </div>
+      {% endif %}
+
+      <!-- アーティスト -->
+      {% if card.artist %}
+      <div class="detail-section">
+        <div class="section-title"><i class="bi bi-palette"></i>アーティスト</div>
+        <div style="font-size:0.88rem;color:#374151;">{{ card.artist }}</div>
+      </div>
+      {% endif %}
+
+      <!-- コレクション管理 -->
+      <div class="detail-section">
+        <div class="section-title"><i class="bi bi-collection-fill"></i>コレクション</div>
+        <div class="collection-panel">
+          <div class="col-row">
+            <span class="col-label"><i class="bi bi-card-image me-1"></i>通常版</span>
+            <div class="qty-control">
+              <button class="qty-btn" onclick="changeQty('normal', -1)">−</button>
+              <span class="qty-num" id="qty-normal">{{ col.quantity_normal if col else 0 }}</span>
+              <button class="qty-btn" onclick="changeQty('normal', 1)">＋</button>
+            </div>
+          </div>
+          <div class="col-row">
+            <span class="col-label"><i class="bi bi-stars me-1" style="color:#f59e0b;"></i>Foil版</span>
+            <div class="qty-control">
+              <button class="qty-btn" onclick="changeQty('foil', -1)">−</button>
+              <span class="qty-num" id="qty-foil">{{ col.quantity_foil if col else 0 }}</span>
+              <button class="qty-btn" onclick="changeQty('foil', 1)">＋</button>
+            </div>
+          </div>
+          <div class="save-status" id="saveStatus"></div>
+        </div>
+      </div>
+
+      <!-- 購入リンク -->
+      <div class="detail-section">
+        <div class="section-title"><i class="bi bi-cart3"></i>購入・価格確認</div>
+        <div class="purchase-links">
+          {% for link in purchase_links %}
+          <a class="purchase-btn" href="{{ link.url }}" target="_blank" rel="noopener">
+            <i class="bi bi-box-arrow-up-right"></i>{{ link.name }}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const CARD_ID = '{{ card.id | e }}';
+  let qtyNormal = parseInt(document.getElementById('qty-normal').textContent) || 0;
+  let qtyFoil   = parseInt(document.getElementById('qty-foil').textContent) || 0;
+  let saveTimer = null;
+
+  function changeQty(type, delta) {
+    if (type === 'normal') {
+      qtyNormal = Math.max(0, qtyNormal + delta);
+      document.getElementById('qty-normal').textContent = qtyNormal;
+    } else {
+      qtyFoil = Math.max(0, qtyFoil + delta);
+      document.getElementById('qty-foil').textContent = qtyFoil;
+    }
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveCollection, 600);
+  }
+
+  function saveCollection() {
+    fetch('/api/collection/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ card_id: CARD_ID, quantity_normal: qtyNormal, quantity_foil: qtyFoil })
+    })
+    .then(r => r.json())
+    .then(d => {
+      const el = document.getElementById('saveStatus');
+      if (d.success) {
+        el.textContent = '✓ 保存しました';
+        setTimeout(() => el.textContent = '', 2000);
+      } else {
+        el.textContent = '保存失敗';
+        el.style.color = '#EF4444';
+      }
+    });
+  }
+</script>
+{% endblock %}

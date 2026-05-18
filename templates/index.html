@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}ロルカナ カードDB - 日本版{% endblock %}
+
+{% block extra_styles %}
+.hero {
+  background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, #4c1d95 100%);
+  color: #fff; padding: 5rem 2rem; text-align: center; position: relative; overflow: hidden;
+}
+.hero::before {
+  content: ''; position: absolute; top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: radial-gradient(circle at 30% 40%, rgba(124,58,237,0.3) 0%, transparent 50%),
+              radial-gradient(circle at 70% 60%, rgba(167,139,250,0.2) 0%, transparent 50%);
+  animation: pulse 8s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+.hero-content { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; }
+.hero-title { font-size: 2.8rem; font-weight: 900; line-height: 1.2; margin-bottom: 1rem; }
+.hero-title span { color: var(--accent-light); }
+.hero-subtitle { font-size: 1.1rem; color: rgba(255,255,255,0.8); margin-bottom: 2rem; }
+.hero-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+.btn-hero-primary {
+  background: #fff; color: var(--accent);
+  padding: 0.75rem 2rem; border-radius: 12px; font-weight: 700; font-size: 1rem;
+  text-decoration: none; transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+.btn-hero-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.25); color: var(--accent); }
+.btn-hero-secondary {
+  background: rgba(255,255,255,0.15); color: #fff;
+  padding: 0.75rem 2rem; border-radius: 12px; font-weight: 700; font-size: 1rem;
+  text-decoration: none; border: 2px solid rgba(255,255,255,0.4);
+  transition: background 0.15s;
+}
+.btn-hero-secondary:hover { background: rgba(255,255,255,0.25); color: #fff; }
+/* Stats */
+.stats-section { max-width: 900px; margin: -2rem auto 2rem; padding: 0 1rem; position: relative; z-index: 2; }
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+@media(max-width:600px){ .stats-row { grid-template-columns: 1fr; } }
+.stat-card-hero {
+  background: #fff; border-radius: 16px; padding: 1.5rem; text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12); border: 1px solid #f3f4f6;
+  transition: transform 0.15s;
+}
+.stat-card-hero:hover { transform: translateY(-2px); }
+.stat-num-big { font-size: 2.4rem; font-weight: 900; color: var(--accent); }
+.stat-lbl-hero { font-size: 0.85rem; color: #6b7280; margin-top: 0.25rem; }
+/* Features */
+.features-section { max-width: 900px; margin: 2rem auto; padding: 0 1rem 3rem; }
+.features-title { font-size: 1.3rem; font-weight: 800; color: #1f2937; text-align: center; margin-bottom: 1.5rem; }
+.features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+.feature-card {
+  background: #fff; border-radius: 14px; padding: 1.5rem 1.2rem; text-align: center;
+  border: 1.5px solid #f3f4f6; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  text-decoration: none; color: inherit; transition: all 0.15s; display: block;
+}
+.feature-card:hover { border-color: var(--accent); box-shadow: 0 4px 20px rgba(124,58,237,0.15); transform: translateY(-2px); }
+.feature-icon { font-size: 2rem; color: var(--accent); margin-bottom: 0.75rem; display: block; }
+.feature-name { font-weight: 700; font-size: 1rem; color: #1f2937; margin-bottom: 0.3rem; }
+.feature-desc { font-size: 0.8rem; color: #6b7280; line-height: 1.5; }
+{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-content">
+    <div class="hero-title">Disney Lorcana.<br><span>日本版 カードDB</span></div>
+    <div class="hero-subtitle">日本発売カードの検索・コレクション管理・デッキ構築ができる<br>ローカルWebアプリです</div>
+    <div class="hero-btns">
+      <a class="btn-hero-primary" href="/builder"><i class="bi bi-pencil-square me-2"></i>デッキを作成</a>
+      <a class="btn-hero-secondary" href="/decks"><i class="bi bi-layers me-2"></i>デッキを閲覧</a>
+    </div>
+  </div>
+</div>
+
+<!-- 統計 -->
+<div class="stats-section">
+  <div class="stats-row">
+    <div class="stat-card-hero">
+      <div class="stat-num-big">{{ card_count }}</div>
+      <div class="stat-lbl-hero"><i class="bi bi-grid me-1"></i>日本版カード数</div>
+    </div>
+    <div class="stat-card-hero">
+      <div class="stat-num-big">{{ deck_count }}</div>
+      <div class="stat-lbl-hero"><i class="bi bi-layers me-1"></i>保存デッキ数</div>
+    </div>
+    <div class="stat-card-hero">
+      {% if total_cards > 0 %}
+      <div class="stat-num-big">{{ "%.0f"|format(total_owned / total_cards * 100) }}%</div>
+      {% else %}
+      <div class="stat-num-big">0%</div>
+      {% endif %}
+      <div class="stat-lbl-hero"><i class="bi bi-trophy me-1"></i>コレクション達成率</div>
+    </div>
+  </div>
+</div>
+
+<!-- Features -->
+<div class="features-section">
+  <div class="features-title">機能一覧</div>
+  <div class="features-grid">
+    <a class="feature-card" href="/builder">
+      <span class="feature-icon"><i class="bi bi-pencil-square"></i></span>
+      <div class="feature-name">デッキビルダー</div>
+      <div class="feature-desc">カードを選んで60枚デッキを作成。保存・共有URLも生成できます</div>
+    </a>
+    <a class="feature-card" href="/cards">
+      <span class="feature-icon"><i class="bi bi-grid-3x3-gap"></i></span>
+      <div class="feature-name">カード検索</div>
+      <div class="feature-desc">日本版全カードをインク・コスト・タイプ・レアリティで絞り込み</div>
+    </a>
+    <a class="feature-card" href="/collection">
+      <span class="feature-icon"><i class="bi bi-collection"></i></span>
+      <div class="feature-name">コレクション</div>
+      <div class="feature-desc">所持枚数を記録してセット別の達成率を確認できます</div>
+    </a>
+    <a class="feature-card" href="/decks">
+      <span class="feature-icon"><i class="bi bi-layers"></i></span>
+      <div class="feature-name">デッキ一覧</div>
+      <div class="feature-desc">自作デッキと日本大会デッキ（disneylorcana.jp）を一覧表示</div>
+    </a>
+  </div>
+</div>
+{% endblock %}

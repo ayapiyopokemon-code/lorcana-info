@@ -1,0 +1,557 @@
+{% extends "base.html" %}
+{% block title %}デッキビルダー - ロルカナ カードDB{% endblock %}
+
+{% block extra_styles %}
+.builder-wrap {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 1rem;
+  max-width: 1400px;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+  align-items: start;
+}
+@media(max-width:900px){
+  .builder-wrap { grid-template-columns: 1fr; }
+}
+/* Left: card pool */
+.pool-panel {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  overflow: hidden;
+}
+.pool-header {
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  color: #fff;
+  padding: 1rem 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.pool-header h2 { font-size: 1rem; font-weight: 700; margin: 0; flex: 1; }
+.pool-search {
+  background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 8px; color: #fff; padding: 0.4rem 0.8rem; font-size: 0.88rem;
+  outline: none; width: 200px;
+}
+.pool-search::placeholder { color: rgba(255,255,255,0.6); }
+.pool-search:focus { background: rgba(255,255,255,0.25); }
+.pool-filters {
+  padding: 0.75rem 1rem;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #f3f4f6;
+  background: #fafafa;
+}
+.filter-btn {
+  padding: 0.3rem 0.75rem; border-radius: 20px; font-size: 0.78rem;
+  font-weight: 600; border: 1.5px solid #e5e7eb; background: #fff;
+  cursor: pointer; transition: all 0.12s; color: #374151;
+}
+.filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+.filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.filter-btn.ink-Amber.active    { background: var(--ink-amber);    border-color: var(--ink-amber); }
+.filter-btn.ink-Amethyst.active { background: var(--ink-amethyst); border-color: var(--ink-amethyst); }
+.filter-btn.ink-Emerald.active  { background: var(--ink-emerald);  border-color: var(--ink-emerald); }
+.filter-btn.ink-Ruby.active     { background: var(--ink-ruby);     border-color: var(--ink-ruby); }
+.filter-btn.ink-Sapphire.active { background: var(--ink-sapphire); border-color: var(--ink-sapphire); }
+.filter-btn.ink-Steel.active    { background: var(--ink-steel);    border-color: var(--ink-steel); }
+.pool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  max-height: calc(100vh - 280px);
+  overflow-y: auto;
+}
+.pool-card {
+  position: relative; cursor: pointer; border-radius: 8px; overflow: hidden;
+  border: 2px solid transparent; transition: all 0.12s;
+  background: #f3f4f6;
+}
+.pool-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(124,58,237,0.2); }
+.pool-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; }
+.pool-card-placeholder { width: 100%; aspect-ratio: 2/3; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: #9ca3af; text-align: center; padding: 4px; }
+.pool-card-qty {
+  position: absolute; bottom: 3px; right: 3px;
+  background: var(--accent); color: #fff;
+  font-size: 0.7rem; font-weight: 700;
+  width: 20px; height: 20px; border-radius: 50%;
+  display: none; align-items: center; justify-content: center;
+}
+.pool-card.in-deck .pool-card-qty { display: flex; }
+.pool-card.maxed { opacity: 0.5; cursor: not-allowed; }
+.pool-card.maxed:hover { transform: none; box-shadow: none; }
+.pool-cost-badge {
+  position: absolute; top: 3px; left: 3px;
+  background: rgba(0,0,0,0.65); color: #fff;
+  font-size: 0.72rem; font-weight: 700;
+  width: 18px; height: 18px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.pool-pagination { padding: 0.75rem 1rem; border-top: 1px solid #f3f4f6; display: flex; gap: 0.4rem; justify-content: center; flex-wrap: wrap; }
+.pool-page-btn { padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.8rem; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; }
+.pool-page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* Right: deck panel */
+.deck-panel {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  display: flex;
+  flex-direction: column;
+}
+.deck-header {
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  color: #fff;
+  padding: 1rem 1.2rem;
+  border-radius: 16px 16px 0 0;
+  flex-shrink: 0;
+}
+.deck-name-input {
+  width: 100%; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 8px; color: #fff; padding: 0.45rem 0.8rem; font-size: 0.95rem;
+  font-weight: 600; outline: none; margin-bottom: 0.6rem;
+}
+.deck-name-input::placeholder { color: rgba(255,255,255,0.5); }
+.deck-meta { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.deck-meta select {
+  background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+  color: #fff; border-radius: 6px; padding: 0.3rem 0.6rem; font-size: 0.78rem; outline: none;
+  flex: 1;
+}
+.deck-meta select option { color: #1f2937; background: #fff; }
+.deck-count-bar {
+  padding: 0.6rem 1rem; background: #f9fafb; border-bottom: 1px solid #f3f4f6;
+  display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
+}
+.deck-count-num { font-size: 1.5rem; font-weight: 900; color: var(--accent); }
+.deck-count-label { font-size: 0.78rem; color: #6b7280; }
+.deck-progress { height: 4px; background: #e5e7eb; border-radius: 2px; margin-top: 0.3rem; }
+.deck-progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+.deck-list { flex: 1; overflow-y: auto; padding: 0.5rem; }
+.deck-group { margin-bottom: 0.5rem; }
+.deck-group-header {
+  font-size: 0.72rem; font-weight: 700; color: #9ca3af; text-transform: uppercase;
+  letter-spacing: 0.05em; padding: 0.25rem 0.4rem; margin-bottom: 0.25rem;
+}
+.deck-row {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.35rem 0.4rem; border-radius: 8px; transition: background 0.1s;
+}
+.deck-row:hover { background: #f3f4f6; }
+.deck-row-qty {
+  display: flex; align-items: center; gap: 4px;
+}
+.qty-btn {
+  width: 22px; height: 22px; border-radius: 50%; border: none;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer; display: flex;
+  align-items: center; justify-content: center; transition: background 0.1s;
+}
+.qty-btn.minus { background: #fef2f2; color: #ef4444; }
+.qty-btn.minus:hover { background: #ef4444; color: #fff; }
+.qty-btn.plus  { background: #f0fdf4; color: #10b981; }
+.qty-btn.plus:hover  { background: #10b981; color: #fff; }
+.qty-num { font-size: 0.88rem; font-weight: 700; color: #374151; min-width: 16px; text-align: center; }
+.deck-row-name { flex: 1; font-size: 0.82rem; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-row-cost { font-size: 0.72rem; color: #9ca3af; flex-shrink: 0; }
+.deck-actions { padding: 0.75rem; border-top: 1px solid #f3f4f6; display: flex; flex-direction: column; gap: 0.5rem; flex-shrink: 0; }
+.btn-save { background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 0.6rem; font-size: 0.88rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.4rem; transition: background 0.15s; }
+.btn-save:hover { background: #6d28d9; }
+.btn-clear { background: #f9fafb; color: #6b7280; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0.5rem; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.4rem; transition: background 0.15s; }
+.btn-clear:hover { background: #fef2f2; color: #ef4444; border-color: #ef4444; }
+.btn-share { background: #f0fdf4; color: #10b981; border: 1px solid #bbf7d0; border-radius: 10px; padding: 0.5rem; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.4rem; transition: background 0.15s; }
+.btn-share:hover { background: #10b981; color: #fff; border-color: #10b981; }
+/* Share modal */
+.share-modal-overlay { display:none; position:fixed; top:0;left:0;width:100%;height:100%; background:rgba(0,0,0,0.5); z-index:10001; align-items:center; justify-content:center; }
+.share-modal-overlay.show { display:flex; }
+.share-modal { background:#fff; border-radius:16px; padding:1.5rem; max-width:480px; width:90%; max-height:80vh; overflow-y:auto; }
+.share-modal h3 { font-size:1.1rem; font-weight:800; margin-bottom:1rem; color:#1f2937; }
+.share-modal textarea { width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:0.75rem; font-size:0.8rem; font-family:monospace; resize:vertical; min-height:120px; }
+.share-modal .share-url { background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:0.6rem 0.8rem; font-size:0.8rem; word-break:break-all; color:#6b7280; margin-top:0.75rem; }
+.share-modal .copy-btn { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:0.5rem 1rem; font-size:0.82rem; font-weight:600; cursor:pointer; margin-top:0.5rem; width:100%; }
+{% endblock %}
+
+{% block content %}
+<div class="builder-wrap">
+  <!-- Left: Card Pool -->
+  <div class="pool-panel">
+    <div class="pool-header">
+      <h2><i class="bi bi-grid-3x3-gap me-1"></i>カードプール</h2>
+      <input type="text" class="pool-search" id="poolSearch" placeholder="カード名で検索..." oninput="debouncedSearch()">
+    </div>
+    <div class="pool-filters" id="poolFilters">
+      <!-- Ink filters -->
+      {% for ink_key, ink_label in INK_LABELS.items() %}
+      <button class="filter-btn ink-{{ ink_key }}" data-filter="ink" data-value="{{ ink_key }}" onclick="toggleFilter(this)">
+        <img src="{{ INK_ICONS[ink_key] }}" style="width:12px;height:12px;object-fit:contain;margin-right:3px;" onerror="this.style.display='none'">{{ ink_label }}
+      </button>
+      {% endfor %}
+      <div style="width:100%;border-top:1px solid #e5e7eb;margin:0.25rem 0;"></div>
+      <!-- Cost filters -->
+      {% for c in range(0, 11) %}
+      <button class="filter-btn" data-filter="cost" data-value="{{ c }}" onclick="toggleFilter(this)">{{ c }}</button>
+      {% endfor %}
+    </div>
+    <div class="pool-grid" id="poolGrid">
+      <div style="grid-column:1/-1;text-align:center;padding:2rem;color:#9ca3af;">読み込み中...</div>
+    </div>
+    <div class="pool-pagination" id="poolPagination"></div>
+  </div>
+
+  <!-- Right: Deck Panel -->
+  <div class="deck-panel">
+    <div class="deck-header">
+      <input type="text" class="deck-name-input" id="deckName" placeholder="デッキ名を入力..." value="{{ deck.name if deck else '' }}">
+      <div class="deck-meta">
+        <select id="deckInk1">
+          <option value="">インク1</option>
+          {% for k, v in INK_LABELS.items() %}
+          <option value="{{ k }}" {% if deck and deck.ink1 == k %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+        <select id="deckInk2">
+          <option value="">インク2</option>
+          {% for k, v in INK_LABELS.items() %}
+          <option value="{{ k }}" {% if deck and deck.ink2 == k %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+        <select id="deckArchetype">
+          <option value="">タイプ</option>
+          {% for k, v in ARCHETYPE_LABELS.items() %}
+          <option value="{{ k }}">{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="deck-count-bar">
+      <div>
+        <span class="deck-count-num" id="deckTotal">0</span>
+        <span style="font-size:1rem;color:#9ca3af;font-weight:600;">/60</span>
+        <div class="deck-progress"><div class="deck-progress-fill" id="deckProgress" style="width:0%"></div></div>
+      </div>
+      <div style="text-align:right">
+        <div class="deck-count-label" id="deckCardCount">0種類</div>
+        <div class="deck-count-label" id="deckWarning" style="color:#ef4444;display:none;">60枚を超えています</div>
+      </div>
+    </div>
+    <div class="deck-list" id="deckList">
+      <div style="text-align:center;padding:2rem;color:#9ca3af;font-size:0.88rem;">カードを選択してデッキを作成</div>
+    </div>
+    <div class="deck-actions">
+      <button class="btn-save" onclick="saveDeck()">
+        <i class="bi bi-floppy"></i> デッキを保存
+      </button>
+      <div style="display:flex;gap:0.5rem;">
+        <button class="btn-share" onclick="shareDeck()" style="flex:1;" id="shareBtn" disabled>
+          <i class="bi bi-share"></i> 共有
+        </button>
+        <button class="btn-clear" onclick="clearDeck()" style="flex:1;">
+          <i class="bi bi-trash"></i> クリア
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Share Modal -->
+<div class="share-modal-overlay" id="shareModal">
+  <div class="share-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h3><i class="bi bi-share me-2"></i>デッキを共有</h3>
+      <button onclick="closeShareModal()" style="background:none;border:none;font-size:1.3rem;cursor:pointer;color:#6b7280;">&times;</button>
+    </div>
+    <div style="font-size:0.82rem;color:#6b7280;margin-bottom:0.5rem;">テキスト形式</div>
+    <textarea id="shareText" readonly></textarea>
+    <button class="copy-btn" onclick="copyText()"><i class="bi bi-clipboard me-1"></i>テキストをコピー</button>
+    <div style="font-size:0.82rem;color:#6b7280;margin-top:1rem;margin-bottom:0.3rem;">共有URL</div>
+    <div class="share-url" id="shareUrl"></div>
+    <button class="copy-btn" onclick="copyUrl()" style="margin-top:0.5rem;background:#10b981;"><i class="bi bi-link-45deg me-1"></i>URLをコピー</button>
+  </div>
+</div>
+
+<script>
+// ---- State ----
+const deckCards = {};  // card_name -> {name, cost, ink, quantity}
+let currentPage = 1;
+let totalPages = 1;
+let activeFilters = { inks: [], costs: [] };
+let searchQ = '';
+let searchTimer = null;
+const EDIT_DECK_ID = {{ edit_deck_id if edit_deck_id else 'null' }};
+
+// Pre-load existing deck cards if editing
+{% if deck_cards %}
+const PRE_DECK = {{ deck_cards | tojson }};
+PRE_DECK.forEach(c => {
+  deckCards[c.card_name] = {
+    name: c.card_name, cost: c.cost, ink: c.ink, quantity: c.quantity
+  };
+});
+{% endif %}
+
+// ---- Search/Filter ----
+function debouncedSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchQ = document.getElementById('poolSearch').value.trim();
+    currentPage = 1;
+    loadPool();
+  }, 300);
+}
+
+function toggleFilter(btn) {
+  const filter = btn.dataset.filter;
+  const value  = btn.dataset.value;
+  btn.classList.toggle('active');
+  if (filter === 'ink') {
+    const arr = activeFilters.inks;
+    const i = arr.indexOf(value);
+    i >= 0 ? arr.splice(i, 1) : arr.push(value);
+  } else if (filter === 'cost') {
+    const arr = activeFilters.costs;
+    const i = arr.indexOf(value);
+    i >= 0 ? arr.splice(i, 1) : arr.push(value);
+  }
+  currentPage = 1;
+  loadPool();
+}
+
+// ---- Pool Loading ----
+function buildParams() {
+  const p = new URLSearchParams();
+  p.set('page', currentPage);
+  p.set('per_page', 60);
+  p.set('japan_only', '1');
+  if (searchQ) p.set('q', searchQ);
+  activeFilters.inks.forEach(i => p.append('ink[]', i));
+  activeFilters.costs.forEach(c => p.append('cost[]', c));
+  return p;
+}
+
+function loadPool() {
+  fetch('/api/cards?' + buildParams())
+    .then(r => r.json())
+    .then(data => {
+      totalPages = data.total_pages;
+      renderPool(data.cards);
+      renderPoolPagination(data.total);
+    });
+}
+
+function renderPool(cards) {
+  const grid = document.getElementById('poolGrid');
+  if (!cards.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:2rem;color:#9ca3af;">カードが見つかりませんでした</div>';
+    return;
+  }
+  grid.innerHTML = cards.map(c => {
+    const qty = deckCards[c.full_name] ? deckCards[c.full_name].quantity : 0;
+    const maxed = qty >= 4;
+    return `<div class="pool-card ${qty > 0 ? 'in-deck' : ''} ${maxed ? 'maxed' : ''}"
+         onclick="addCardToPool(${JSON.stringify(c.full_name)}, ${c.cost || 0}, ${JSON.stringify(c.ink || '')})"
+         title="${c.full_name}">
+      <div class="pool-cost-badge">${c.cost !== null ? c.cost : '?'}</div>
+      ${c.image_url
+        ? `<img src="${c.image_url}" alt="${c.full_name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+        : ''}
+      <div class="pool-card-placeholder" ${c.image_url ? 'style="display:none"' : ''}>${c.full_name}</div>
+      <div class="pool-card-qty">${qty}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderPoolPagination(total) {
+  const pg = document.getElementById('poolPagination');
+  if (totalPages <= 1) { pg.innerHTML = `<span style="font-size:0.78rem;color:#9ca3af;">${total}枚</span>`; return; }
+  let html = `<span style="font-size:0.78rem;color:#9ca3af;margin-right:0.5rem;">${total}枚</span>`;
+  for (let i = 1; i <= totalPages; i++) {
+    html += `<button class="pool-page-btn ${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+  }
+  pg.innerHTML = html;
+}
+
+function goPage(p) {
+  currentPage = p;
+  loadPool();
+  document.getElementById('poolGrid').scrollTop = 0;
+}
+
+// ---- Deck Management ----
+function addCardToPool(name, cost, ink) {
+  if (deckCards[name] && deckCards[name].quantity >= 4) {
+    showToast('同名カードは最大4枚まで', 'info');
+    return;
+  }
+  if (!deckCards[name]) {
+    deckCards[name] = { name, cost, ink, quantity: 0 };
+  }
+  deckCards[name].quantity++;
+  updateDeckUI();
+  loadPool();
+}
+
+function changeQty(name, delta) {
+  if (!deckCards[name]) return;
+  deckCards[name].quantity += delta;
+  if (deckCards[name].quantity <= 0) {
+    delete deckCards[name];
+  }
+  updateDeckUI();
+  loadPool();
+}
+
+function updateDeckUI() {
+  const total = Object.values(deckCards).reduce((s, c) => s + c.quantity, 0);
+  const count = Object.keys(deckCards).length;
+  document.getElementById('deckTotal').textContent = total;
+  document.getElementById('deckCardCount').textContent = count + '種類';
+  document.getElementById('deckProgress').style.width = Math.min(total / 60 * 100, 100) + '%';
+  document.getElementById('deckWarning').style.display = total > 60 ? 'block' : 'none';
+  document.getElementById('deckProgress').style.background = total > 60 ? '#ef4444' : 'var(--accent)';
+
+  // Group by ink
+  const grouped = {};
+  Object.values(deckCards).sort((a, b) => (a.cost ?? 99) - (b.cost ?? 99) || a.name.localeCompare(b.name)).forEach(c => {
+    const g = c.ink || 'Other';
+    if (!grouped[g]) grouped[g] = [];
+    grouped[g].push(c);
+  });
+
+  const list = document.getElementById('deckList');
+  if (!Object.keys(deckCards).length) {
+    list.innerHTML = '<div style="text-align:center;padding:2rem;color:#9ca3af;font-size:0.88rem;">カードを選択してデッキを作成</div>';
+    document.getElementById('shareBtn').disabled = true;
+    return;
+  }
+
+  document.getElementById('shareBtn').disabled = false;
+  const INK_LABELS = {{ INK_LABELS | tojson }};
+  list.innerHTML = Object.entries(grouped).map(([ink, cards]) => {
+    const inkTotal = cards.reduce((s, c) => s + c.quantity, 0);
+    return `<div class="deck-group">
+      <div class="deck-group-header">${INK_LABELS[ink] || ink} (${inkTotal})</div>
+      ${cards.map(c => `
+        <div class="deck-row">
+          <div class="deck-row-qty">
+            <button class="qty-btn minus" onclick="changeQty(${JSON.stringify(c.name)}, -1)">-</button>
+            <span class="qty-num">${c.quantity}</span>
+            <button class="qty-btn plus" onclick="changeQty(${JSON.stringify(c.name)}, 1)" ${c.quantity >= 4 ? 'disabled style="opacity:0.4"' : ''}>+</button>
+          </div>
+          <div class="deck-row-name" title="${c.name}">${c.name}</div>
+          <div class="deck-row-cost">${c.cost ?? '?'}</div>
+        </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+function clearDeck() {
+  if (!confirm('デッキをクリアしますか？')) return;
+  Object.keys(deckCards).forEach(k => delete deckCards[k]);
+  updateDeckUI();
+  loadPool();
+}
+
+// ---- Save / Share ----
+function saveDeck() {
+  const name = document.getElementById('deckName').value.trim();
+  if (!name) { showToast('デッキ名を入力してください', 'error'); return; }
+  const total = Object.values(deckCards).reduce((s, c) => s + c.quantity, 0);
+  if (!total) { showToast('カードを追加してください', 'error'); return; }
+
+  const payload = {
+    name,
+    deck_id: EDIT_DECK_ID,
+    ink1: document.getElementById('deckInk1').value || null,
+    ink2: document.getElementById('deckInk2').value || null,
+    archetypes: document.getElementById('deckArchetype').value ? [document.getElementById('deckArchetype').value] : [],
+    cards: Object.values(deckCards).map(c => ({ card_name: c.name, quantity: c.quantity })),
+  };
+
+  showLoading('デッキを保存中...');
+  fetch('/api/deck/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  .then(r => r.json())
+  .then(d => {
+    hideLoading();
+    if (d.success) {
+      showToast('デッキを保存しました！', 'success');
+      // Update share button state with new deck ID
+      window._savedDeckId = d.deck_id;
+      document.getElementById('shareBtn').disabled = false;
+    } else {
+      showToast('保存エラー: ' + (d.error || ''), 'error');
+    }
+  })
+  .catch(() => { hideLoading(); showToast('通信エラー', 'error'); });
+}
+
+function shareDeck() {
+  const deckId = window._savedDeckId || EDIT_DECK_ID;
+  if (!deckId) {
+    // Generate share URL locally from current state
+    const name = document.getElementById('deckName').value.trim() || 'My Deck';
+    const cardsArr = Object.values(deckCards).map(c => ({ n: c.name, q: c.quantity }));
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ name, cards: cardsArr }))));
+    const url = location.origin + '/builder?import=' + encoded;
+    const text = Object.values(deckCards).map(c => `${c.quantity} ${c.name}`).join('\n');
+    openShareModal(text, url);
+    return;
+  }
+  fetch(`/api/deck/${deckId}/share`)
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        openShareModal(d.text, location.origin + d.share_url);
+      } else {
+        showToast('共有URLの生成に失敗しました', 'error');
+      }
+    });
+}
+
+function openShareModal(text, url) {
+  document.getElementById('shareText').value = text;
+  document.getElementById('shareUrl').textContent = url;
+  document.getElementById('shareModal').classList.add('show');
+}
+function closeShareModal() {
+  document.getElementById('shareModal').classList.remove('show');
+}
+function copyText() {
+  navigator.clipboard.writeText(document.getElementById('shareText').value)
+    .then(() => showToast('コピーしました', 'success'));
+}
+function copyUrl() {
+  navigator.clipboard.writeText(document.getElementById('shareUrl').textContent)
+    .then(() => showToast('URLをコピーしました', 'success'));
+}
+
+// ---- Import from URL ----
+(function() {
+  const params = new URLSearchParams(location.search);
+  const imp = params.get('import');
+  if (imp) {
+    try {
+      const data = JSON.parse(decodeURIComponent(escape(atob(imp))));
+      if (data.name) document.getElementById('deckName').value = data.name;
+      (data.cards || []).forEach(c => {
+        deckCards[c.n] = { name: c.n, cost: 0, ink: '', quantity: c.q };
+      });
+      updateDeckUI();
+    } catch(e) { /* ignore */ }
+  }
+})();
+
+// ---- Init ----
+updateDeckUI();
+loadPool();
+</script>
+{% endblock %}

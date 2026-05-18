@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% block title %}{{ deck.name }} - ロルカナ カードDB{% endblock %}
+
+{% block extra_styles %}
+.detail-wrap { max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem; }
+.detail-grid { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; align-items: start; }
+@media(max-width:860px){ .detail-grid { grid-template-columns: 1fr; } }
+
+/* Deck header */
+.deck-hero {
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  border-radius: 16px; padding: 1.5rem; color: #fff; margin-bottom: 1.5rem;
+  display: flex; align-items: flex-start; gap: 1.5rem; flex-wrap: wrap;
+}
+.deck-hero-info { flex: 1; }
+.deck-hero-source {
+  font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; margin-bottom: 0.5rem; opacity: 0.8;
+}
+.deck-hero-name { font-size: 1.7rem; font-weight: 900; line-height: 1.2; margin-bottom: 0.75rem; }
+.deck-hero-inks { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.deck-hero-meta { font-size: 0.82rem; opacity: 0.75; display: flex; flex-direction: column; gap: 0.2rem; }
+.deck-hero-actions { display: flex; flex-direction: column; gap: 0.5rem; flex-shrink: 0; }
+.btn-action {
+  padding: 0.5rem 1.1rem; border-radius: 10px; font-size: 0.85rem; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; gap: 0.4rem;
+  border: 2px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.15);
+  color: #fff; text-decoration: none; transition: background 0.15s; white-space: nowrap;
+}
+.btn-action:hover { background: rgba(255,255,255,0.3); color: #fff; }
+.btn-action.primary { background: #fff; color: var(--accent); border-color: #fff; }
+.btn-action.primary:hover { background: #f0e9ff; color: var(--accent); }
+.btn-action.danger { border-color: rgba(239,68,68,0.6); }
+.btn-action.danger:hover { background: rgba(239,68,68,0.3); }
+
+/* Card list */
+.cards-panel { background: #fff; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.07); overflow: hidden; }
+.cards-panel-header { padding: 1rem 1.2rem; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center; }
+.cards-panel-title { font-size: 1rem; font-weight: 800; color: #1f2937; }
+.cards-panel-count { font-size: 0.88rem; color: var(--accent); font-weight: 700; }
+.ink-section { padding: 0.5rem 1rem; }
+.ink-section-header {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.5rem 0; border-bottom: 1px solid #f3f4f6; margin-bottom: 0.3rem;
+  font-size: 0.8rem; font-weight: 700; color: #6b7280;
+}
+.card-row {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.45rem 0;
+  border-bottom: 1px solid #f9fafb; text-decoration: none; color: inherit;
+  transition: background 0.1s; border-radius: 6px; padding-left: 0.3rem;
+}
+.card-row:hover { background: #f9fafb; }
+.card-row:last-child { border-bottom: none; }
+.card-row-qty {
+  width: 28px; height: 28px; border-radius: 8px; background: var(--accent);
+  color: #fff; font-size: 0.82rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.card-row-img { width: 36px; height: 50px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+.card-row-img-placeholder { width: 36px; height: 50px; background: #f3f4f6; border-radius: 4px; flex-shrink: 0; }
+.card-row-name { flex: 1; font-size: 0.85rem; color: #1f2937; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-row-cost { font-size: 0.78rem; color: #9ca3af; flex-shrink: 0; }
+
+/* Stats panel */
+.stats-panel { display: flex; flex-direction: column; gap: 1rem; }
+.stat-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.07); overflow: hidden; }
+.stat-card-header { padding: 0.9rem 1.1rem; border-bottom: 1px solid #f3f4f6; font-size: 0.88rem; font-weight: 800; color: #1f2937; }
+.stat-card-body { padding: 1rem 1.1rem; }
+/* Cost curve */
+.cost-curve { display: flex; align-items: flex-end; gap: 4px; height: 80px; }
+.cost-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.cost-bar { width: 100%; border-radius: 4px 4px 0 0; background: var(--accent); min-height: 2px; transition: height 0.3s; }
+.cost-bar-label { font-size: 0.65rem; color: #9ca3af; }
+.cost-bar-count { font-size: 0.65rem; color: #6b7280; font-weight: 700; }
+/* Ink dist */
+.ink-dist-row { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
+.ink-dist-label { font-size: 0.8rem; font-weight: 600; color: #374151; width: 72px; flex-shrink: 0; }
+.ink-dist-bar-wrap { flex: 1; height: 8px; background: #f3f4f6; border-radius: 4px; overflow: hidden; }
+.ink-dist-bar { height: 100%; border-radius: 4px; }
+.ink-dist-count { font-size: 0.78rem; color: #6b7280; font-weight: 600; flex-shrink: 0; width: 24px; text-align: right; }
+/* Notes */
+.notes-box { background: #f9fafb; border-radius: 10px; padding: 0.9rem; font-size: 0.82rem; color: #374151; line-height: 1.6; }
+
+/* Share modal */
+.share-modal-overlay { display:none; position:fixed; top:0;left:0;width:100%;height:100%; background:rgba(0,0,0,0.5); z-index:10001; align-items:center; justify-content:center; }
+.share-modal-overlay.show { display:flex; }
+.share-modal { background:#fff; border-radius:16px; padding:1.5rem; max-width:480px; width:90%; }
+.share-modal h3 { font-size:1.1rem; font-weight:800; margin-bottom:1rem; color:#1f2937; }
+.share-modal textarea { width:100%; border:1px solid #e5e7eb; border-radius:8px; padding:0.75rem; font-size:0.8rem; font-family:monospace; resize:vertical; min-height:120px; }
+.share-url { background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:0.6rem 0.8rem; font-size:0.8rem; word-break:break-all; color:#6b7280; margin-top:0.75rem; }
+.copy-btn { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:0.5rem 1rem; font-size:0.82rem; font-weight:600; cursor:pointer; margin-top:0.5rem; width:100%; }
+{% endblock %}
+
+{% block content %}
+<div class="detail-wrap">
+  <!-- Hero -->
+  <div class="deck-hero">
+    <div class="deck-hero-info">
+      <div class="deck-hero-source">
+        {% if deck.source == 'user' %}
+        <i class="bi bi-person-fill me-1"></i>マイデッキ
+        {% else %}
+        <i class="bi bi-trophy-fill me-1"></i>大会デッキ (disneylorcana.jp)
+        {% endif %}
+      </div>
+      <div class="deck-hero-name">{{ deck.name }}</div>
+      <div class="deck-hero-inks">
+        {% if deck.ink1 %}
+        <span class="ink-badge {{ deck.ink1 }}">
+          <img src="{{ INK_ICONS[deck.ink1] }}" class="ink-sym" onerror="this.style.display='none'">
+          {{ INK_LABELS.get(deck.ink1, deck.ink1) }}
+        </span>
+        {% endif %}
+        {% if deck.ink2 %}
+        <span class="ink-badge {{ deck.ink2 }}">
+          <img src="{{ INK_ICONS[deck.ink2] }}" class="ink-sym" onerror="this.style.display='none'">
+          {{ INK_LABELS.get(deck.ink2, deck.ink2) }}
+        </span>
+        {% endif %}
+        {% if archetypes %}
+        {% for a in archetypes %}
+        <span style="background:rgba(255,255,255,0.2);color:#fff;padding:3px 10px;border-radius:20px;font-size:0.75rem;font-weight:600;">
+          {{ ARCHETYPE_LABELS.get(a, a) }}
+        </span>
+        {% endfor %}
+        {% endif %}
+      </div>
+      <div class="deck-hero-meta">
+        {% if deck.tournament_name %}<span><i class="bi bi-trophy me-1"></i>{{ deck.tournament_name }}</span>{% endif %}
+        {% if deck.player_name %}<span><i class="bi bi-person me-1"></i>{{ deck.player_name }}</span>{% endif %}
+        {% if deck.source_url %}<span><i class="bi bi-link me-1"></i><a href="{{ deck.source_url }}" target="_blank" style="color:rgba(255,255,255,0.7)">元ページを見る</a></span>{% endif %}
+        <span><i class="bi bi-clock me-1"></i>{{ deck.created_at[:10] if deck.created_at else '—' }}</span>
+      </div>
+    </div>
+    <div class="deck-hero-actions">
+      <span class="btn-action primary" style="cursor:pointer" onclick="shareDeck()">
+        <i class="bi bi-share"></i> 共有
+      </span>
+      {% if deck.source == 'user' %}
+      <a class="btn-action" href="/builder/{{ deck.id }}">
+        <i class="bi bi-pencil"></i> 編集
+      </a>
+      <button class="btn-action danger" onclick="deleteDeck({{ deck.id }})">
+        <i class="bi bi-trash"></i> 削除
+      </button>
+      {% endif %}
+      <a class="btn-action" href="/decks">
+        <i class="bi bi-arrow-left"></i> 一覧へ
+      </a>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <!-- Left: Card List -->
+    <div class="cards-panel">
+      <div class="cards-panel-header">
+        <div class="cards-panel-title"><i class="bi bi-list-ul me-1"></i>カードリスト</div>
+        <div class="cards-panel-count">{{ total }}枚 / {{ cards | length }}種類</div>
+      </div>
+      {% set ns = namespace(current_ink='') %}
+      {% for card in cards %}
+      {% if card.ink != ns.current_ink %}
+      {% if ns.current_ink != '' %}</div>{% endif %}
+      {% set ns.current_ink = card.ink %}
+      <div class="ink-section">
+        <div class="ink-section-header">
+          <span class="ink-badge {{ card.ink }}" style="padding:2px 8px;font-size:0.72rem;">
+            {{ INK_LABELS.get(card.ink, card.ink) }}
+          </span>
+        </div>
+      {% endif %}
+        <a class="card-row" href="/cards/{{ card.card_id or '' }}">
+          <div class="card-row-qty">{{ card.quantity }}</div>
+          {% if card.image_url %}
+          <img class="card-row-img" src="{{ card.image_url }}" alt="{{ card.card_name }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+          <div class="card-row-img-placeholder" style="display:none"></div>
+          {% else %}
+          <div class="card-row-img-placeholder"></div>
+          {% endif %}
+          <div class="card-row-name">{{ card.card_name }}</div>
+          <div class="card-row-cost">{% if card.cost is not none %}コスト {{ card.cost }}{% endif %}</div>
+        </a>
+      {% endfor %}
+      {% if cards %}</div>{% endif %}
+      {% if not cards %}
+      <div style="text-align:center;padding:3rem;color:#9ca3af;">
+        <i class="bi bi-grid" style="font-size:2rem;display:block;margin-bottom:0.75rem;"></i>
+        カードデータがありません
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Right: Stats -->
+    <div class="stats-panel">
+      <!-- Cost Curve -->
+      <div class="stat-card">
+        <div class="stat-card-header"><i class="bi bi-bar-chart me-1"></i>コストカーブ</div>
+        <div class="stat-card-body">
+          {% set max_cost = cost_curve.values() | max if cost_curve.values() | max > 0 else 1 %}
+          <div class="cost-curve">
+            {% for i in range(0, 11) %}
+            {% set cnt = cost_curve.get(i, 0) %}
+            <div class="cost-bar-wrap">
+              <div class="cost-bar-count">{{ cnt if cnt > 0 else '' }}</div>
+              <div class="cost-bar" style="height:{{ (cnt / max_cost * 64) | int }}px;"></div>
+              <div class="cost-bar-label">{{ i }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Ink Distribution -->
+      {% if ink_counts %}
+      <div class="stat-card">
+        <div class="stat-card-header"><i class="bi bi-pie-chart me-1"></i>インク分布</div>
+        <div class="stat-card-body">
+          {% set ink_colors = {'Amber': 'var(--ink-amber)', 'Amethyst': 'var(--ink-amethyst)', 'Emerald': 'var(--ink-emerald)', 'Ruby': 'var(--ink-ruby)', 'Sapphire': 'var(--ink-sapphire)', 'Steel': 'var(--ink-steel)'} %}
+          {% for ink, cnt in ink_counts.items() | sort(attribute=1, reverse=True) %}
+          <div class="ink-dist-row">
+            <div class="ink-dist-label">{{ INK_LABELS.get(ink, ink) }}</div>
+            <div class="ink-dist-bar-wrap">
+              <div class="ink-dist-bar" style="width:{{ (cnt / total * 100) | int }}%;background:{{ ink_colors.get(ink, '#9ca3af') }};"></div>
+            </div>
+            <div class="ink-dist-count">{{ cnt }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Notes -->
+      {% if deck.notes %}
+      <div class="stat-card">
+        <div class="stat-card-header"><i class="bi bi-chat-text me-1"></i>メモ</div>
+        <div class="stat-card-body">
+          <div class="notes-box">{{ deck.notes }}</div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Share Modal -->
+<div class="share-modal-overlay" id="shareModal">
+  <div class="share-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h3><i class="bi bi-share me-2"></i>デッキを共有</h3>
+      <button onclick="document.getElementById('shareModal').classList.remove('show')" style="background:none;border:none;font-size:1.3rem;cursor:pointer;color:#6b7280;">&times;</button>
+    </div>
+    <div style="font-size:0.82rem;color:#6b7280;margin-bottom:0.5rem;">テキスト形式</div>
+    <textarea id="shareText" readonly></textarea>
+    <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('shareText').value).then(()=>showToast('コピーしました','success'))">
+      <i class="bi bi-clipboard me-1"></i>テキストをコピー
+    </button>
+    <div style="font-size:0.82rem;color:#6b7280;margin-top:1rem;margin-bottom:0.3rem;">共有URL</div>
+    <div class="share-url" id="shareUrl"></div>
+    <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('shareUrl').textContent).then(()=>showToast('URLをコピーしました','success'))" style="background:#10b981;">
+      <i class="bi bi-link-45deg me-1"></i>URLをコピー
+    </button>
+  </div>
+</div>
+
+<script>
+function shareDeck() {
+  fetch('/api/deck/{{ deck.id }}/share')
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        document.getElementById('shareText').value = d.text;
+        document.getElementById('shareUrl').textContent = location.origin + d.share_url;
+        document.getElementById('shareModal').classList.add('show');
+      } else {
+        showToast('共有URLの生成に失敗しました', 'error');
+      }
+    });
+}
+
+function deleteDeck(id) {
+  if (!confirm('このデッキを削除しますか？')) return;
+  fetch(`/api/deck/${id}/delete`, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        showToast('デッキを削除しました', 'success');
+        setTimeout(() => location.href = '/decks', 1000);
+      } else {
+        showToast('削除エラー', 'error');
+      }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}デッキ一覧 - ロルカナ カードDB{% endblock %}
+
+{% block extra_styles %}
+.decks-wrap { max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem; }
+.decks-header {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem;
+}
+.decks-title { font-size: 1.4rem; font-weight: 900; color: #1f2937; flex: 1; }
+.btn-new-deck {
+  background: var(--accent); color: #fff; border: none; border-radius: 10px;
+  padding: 0.55rem 1.2rem; font-size: 0.88rem; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; gap: 0.4rem; text-decoration: none;
+  transition: background 0.15s;
+}
+.btn-new-deck:hover { background: #6d28d9; color: #fff; }
+/* Filters */
+.decks-filters {
+  background: #fff; border-radius: 14px; padding: 0.9rem 1.2rem;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 1.2rem;
+  display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;
+}
+.filter-label { font-size: 0.8rem; font-weight: 700; color: #6b7280; }
+.tab-btn {
+  padding: 0.35rem 0.9rem; border-radius: 20px; font-size: 0.82rem; font-weight: 600;
+  border: 1.5px solid #e5e7eb; background: #fff; cursor: pointer; transition: all 0.12s; color: #374151;
+}
+.tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.tab-btn.ink-Amber.active    { background: var(--ink-amber);    border-color: var(--ink-amber); }
+.tab-btn.ink-Amethyst.active { background: var(--ink-amethyst); border-color: var(--ink-amethyst); }
+.tab-btn.ink-Emerald.active  { background: var(--ink-emerald);  border-color: var(--ink-emerald); }
+.tab-btn.ink-Ruby.active     { background: var(--ink-ruby);     border-color: var(--ink-ruby); }
+.tab-btn.ink-Sapphire.active { background: var(--ink-sapphire); border-color: var(--ink-sapphire); }
+.tab-btn.ink-Steel.active    { background: var(--ink-steel);    border-color: var(--ink-steel); }
+/* Deck grid */
+.decks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+.deck-card {
+  background: #fff; border-radius: 14px; padding: 1.2rem;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.07); border: 1.5px solid #f3f4f6;
+  text-decoration: none; color: inherit;
+  transition: all 0.15s; display: block; position: relative;
+}
+.deck-card:hover { border-color: var(--accent); box-shadow: 0 6px 24px rgba(124,58,237,0.15); transform: translateY(-2px); }
+.deck-card-source {
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; margin-bottom: 0.5rem;
+}
+.deck-card-source.user { color: var(--accent); }
+.deck-card-source.tournament { color: #f59e0b; }
+.deck-card-name { font-size: 1rem; font-weight: 800; color: #1f2937; margin-bottom: 0.5rem; line-height: 1.3; }
+.deck-card-inks { display: flex; gap: 0.4rem; margin-bottom: 0.6rem; flex-wrap: wrap; }
+.deck-card-meta { font-size: 0.78rem; color: #9ca3af; display: flex; flex-direction: column; gap: 0.2rem; }
+.deck-card-actions {
+  position: absolute; top: 0.75rem; right: 0.75rem;
+  display: flex; gap: 0.4rem;
+}
+.deck-action-btn {
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid #e5e7eb;
+  background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; color: #6b7280; transition: all 0.12s; text-decoration: none;
+}
+.deck-action-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.deck-action-btn.del:hover { background: #ef4444; border-color: #ef4444; color: #fff; }
+.empty-state { text-align: center; padding: 4rem 1rem; color: #9ca3af; grid-column: 1/-1; }
+.empty-state i { font-size: 3rem; color: #e5e7eb; display: block; margin-bottom: 1rem; }
+{% endblock %}
+
+{% block content %}
+<div class="decks-wrap">
+  <div class="decks-header">
+    <div class="decks-title"><i class="bi bi-layers me-2" style="color:var(--accent)"></i>デッキ一覧</div>
+    <a class="btn-new-deck" href="/builder">
+      <i class="bi bi-plus-lg"></i> 新規デッキ作成
+    </a>
+  </div>
+
+  <!-- Filters -->
+  <div class="decks-filters">
+    <span class="filter-label">ソース</span>
+    <a href="/decks?ink={{ filter_ink }}" class="tab-btn {{ 'active' if not filter_source else '' }}">すべて</a>
+    <a href="/decks?source=user&ink={{ filter_ink }}" class="tab-btn {{ 'active' if filter_source == 'user' else '' }}">マイデッキ</a>
+    <a href="/decks?source=disneylorcana.jp&ink={{ filter_ink }}" class="tab-btn {{ 'active' if filter_source == 'disneylorcana.jp' else '' }}">大会デッキ</a>
+    <div style="width:1px;background:#e5e7eb;align-self:stretch;"></div>
+    <span class="filter-label">インク</span>
+    <a href="/decks?source={{ filter_source }}" class="tab-btn {{ 'active' if not filter_ink else '' }}">すべて</a>
+    {% for ink_key, ink_label in INK_LABELS.items() %}
+    <a href="/decks?source={{ filter_source }}&ink={{ ink_key }}"
+       class="tab-btn ink-{{ ink_key }} {{ 'active' if filter_ink == ink_key else '' }}">
+      <img src="{{ INK_ICONS[ink_key] }}" style="width:12px;height:12px;object-fit:contain;margin-right:3px;" onerror="this.style.display='none'">{{ ink_label }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <!-- Deck Grid -->
+  <div class="decks-grid">
+    {% if not decks %}
+    <div class="empty-state">
+      <i class="bi bi-layers"></i>
+      <div style="font-weight:700;font-size:1rem;margin-bottom:0.5rem;">デッキがありません</div>
+      <div style="font-size:0.88rem;">新規デッキを作成するか、大会デッキを取得してください</div>
+      <a href="/builder" style="display:inline-block;margin-top:1rem;background:var(--accent);color:#fff;padding:0.5rem 1.5rem;border-radius:10px;text-decoration:none;font-weight:700;">
+        <i class="bi bi-plus-lg me-1"></i>デッキを作成
+      </a>
+    </div>
+    {% else %}
+    {% for deck in decks %}
+    <a class="deck-card" href="/decks/{{ deck.id }}">
+      <div class="deck-card-source {{ 'user' if deck.source == 'user' else 'tournament' }}">
+        {% if deck.source == 'user' %}
+        <i class="bi bi-person-fill me-1"></i>マイデッキ
+        {% else %}
+        <i class="bi bi-trophy-fill me-1"></i>大会デッキ
+        {% endif %}
+      </div>
+      <div class="deck-card-name">{{ deck.name }}</div>
+      <div class="deck-card-inks">
+        {% if deck.ink1 %}
+        <span class="ink-badge {{ deck.ink1 }}">
+          <img src="{{ INK_ICONS[deck.ink1] }}" class="ink-sym" onerror="this.style.display='none'">
+          {{ INK_LABELS.get(deck.ink1, deck.ink1) }}
+        </span>
+        {% endif %}
+        {% if deck.ink2 %}
+        <span class="ink-badge {{ deck.ink2 }}">
+          <img src="{{ INK_ICONS[deck.ink2] }}" class="ink-sym" onerror="this.style.display='none'">
+          {{ INK_LABELS.get(deck.ink2, deck.ink2) }}
+        </span>
+        {% endif %}
+      </div>
+      <div class="deck-card-meta">
+        {% if deck.tournament_name %}
+        <span><i class="bi bi-trophy me-1"></i>{{ deck.tournament_name }}</span>
+        {% endif %}
+        {% if deck.player_name %}
+        <span><i class="bi bi-person me-1"></i>{{ deck.player_name }}</span>
+        {% endif %}
+        {% if deck.card_count %}
+        <span><i class="bi bi-grid me-1"></i>{{ deck.card_count }}枚</span>
+        {% endif %}
+        <span><i class="bi bi-clock me-1"></i>{{ deck.created_at[:10] if deck.created_at else '—' }}</span>
+      </div>
+      {% if deck.source == 'user' %}
+      <div class="deck-card-actions" onclick="event.preventDefault()">
+        <a href="/builder/{{ deck.id }}" class="deck-action-btn" title="編集">
+          <i class="bi bi-pencil"></i>
+        </a>
+        <button class="deck-action-btn del" onclick="deleteDeck({{ deck.id }}, this)" title="削除">
+          <i class="bi bi-trash"></i>
+        </button>
+      </div>
+      {% endif %}
+    </a>
+    {% endfor %}
+    {% endif %}
+  </div>
+</div>
+
+<script>
+function deleteDeck(id, btn) {
+  if (!confirm('このデッキを削除しますか？')) return;
+  fetch(`/api/deck/${id}/delete`, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        btn.closest('.deck-card').remove();
+        showToast('デッキを削除しました', 'success');
+      } else {
+        showToast('削除エラー', 'error');
+      }
+    });
+}
+</script>
+{% endblock %}
