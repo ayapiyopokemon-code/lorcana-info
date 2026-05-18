@@ -186,54 +186,64 @@
     document.getElementById('toastContainer').appendChild(div);
     setTimeout(() => div.remove(), 3500);
   }
+  function _pollStatus(taskId, msgFn, reload) {
+    const iv = setInterval(() => {
+      fetch('/api/fetch/status/' + taskId)
+        .then(r => r.json())
+        .then(s => {
+          if (s.done || s.not_started) {
+            clearInterval(iv);
+            hideLoading();
+            if (s.success) {
+              showToast(msgFn(s), 'success');
+              if (reload) setTimeout(() => location.reload(), 1200);
+            } else if (!s.not_started) {
+              showToast('取得エラー: ' + (s.error || '不明なエラー'), 'error');
+            }
+          }
+        })
+        .catch(() => { clearInterval(iv); hideLoading(); });
+    }, 4000);
+    setTimeout(() => clearInterval(iv), 600000); // 10分でタイムアウト
+  }
   function fetchCards() {
-    showLoading('LorcanaJSONからカードデータを取得中... (数分かかります)');
+    showLoading('カードデータを取得中... (数分かかります)');
     fetch('/api/fetch/cards', { method: 'POST' })
       .then(r => r.json())
       .then(d => {
-        hideLoading();
         if (d.success) {
-          showToast(`${d.count}枚のカードデータを取得しました`, 'success');
-          setTimeout(() => location.reload(), 1200);
-        } else {
-          showToast('取得エラー: ' + (d.error || ''), 'error');
-        }
+          _pollStatus('fetch_cards', s => `${s.count || '?'}枚のカードデータを取得しました`, true);
+        } else { hideLoading(); showToast('エラー: ' + (d.error||''), 'error'); }
       })
-      .catch(e => { hideLoading(); showToast('通信エラー', 'error'); });
+      .catch(() => { hideLoading(); showToast('通信エラー', 'error'); });
   }
   function fetchPrices(set_code='9') {
     showLoading('ロルハッピーから相場を取得中... (1〜2分かかります)');
     fetch('/api/fetch/prices', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({set_code: set_code})
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({set_code})
     })
       .then(r => r.json())
       .then(d => {
-        hideLoading();
         if (d.success) {
-          showToast(`第${set_code}弾の相場を${d.count}件取得しました`, 'success');
-          if (location.pathname === '/prices') setTimeout(() => location.reload(), 1000);
-        } else {
-          showToast('取得エラー: ' + (d.error || ''), 'error');
-        }
+          _pollStatus(`fetch_prices_${set_code}`,
+            s => `第${set_code}弾の相場を${s.count||'?'}件取得しました`,
+            location.pathname === '/prices');
+        } else { hideLoading(); showToast('エラー: ' + (d.error||''), 'error'); }
       })
       .catch(() => { hideLoading(); showToast('通信エラー', 'error'); });
   }
   function fetchJpDecks() {
-    showLoading('disneylorcana.jp から大会デッキを取得中...');
-    fetch('/api/fetch/jp-decks', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({max_pages:5}) })
+    showLoading('大会デッキを取得中...');
+    fetch('/api/fetch/jp-decks', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({max_pages:5}) })
       .then(r => r.json())
       .then(d => {
-        hideLoading();
         if (d.success) {
-          showToast(`${d.new}件の大会デッキを取得しました（スキップ: ${d.skipped}件）`, 'success');
-          setTimeout(() => location.reload(), 1200);
-        } else {
-          showToast('取得エラー: ' + (d.error || ''), 'error');
-        }
+          _pollStatus('fetch_jp_decks',
+            s => `${s.new||'?'}件の大会デッキを取得しました（スキップ: ${s.skipped||0}件）`, true);
+        } else { hideLoading(); showToast('エラー: ' + (d.error||''), 'error'); }
       })
-      .catch(e => { hideLoading(); showToast('通信エラー', 'error'); });
+      .catch(() => { hideLoading(); showToast('通信エラー', 'error'); });
   }
 </script>
 {% block extra_scripts %}{% endblock %}

@@ -4,8 +4,23 @@ import base64
 import os
 import urllib.parse
 import traceback
+import threading
 import database as db
 import fetcher
+
+# バックグラウンドタスクの状態管理
+_fetch_tasks = {}
+
+def _run_task(task_id, fn, *args, **kwargs):
+    try:
+        result = fn(*args, **kwargs)
+        _fetch_tasks[task_id] = {'running': False, 'done': True, **result}
+    except Exception as e:
+        _fetch_tasks[task_id] = {
+            'running': False, 'done': True,
+            'success': False, 'error': str(e),
+            'traceback': traceback.format_exc(),
+        }
 
 app = Flask(__name__)
 app.secret_key = 'lorcana_info_secret_2024'
@@ -315,21 +330,45 @@ def api_fetch_prices():
     db.init_db()
     data     = request.json or {}
     set_code = str(data.get('set_code', '9'))
-    return jsonify(fetcher.fetch_prices_from_lorhappy(set_code=set_code))
+    task_id  = f'fetch_prices_{set_code}'
+    if _fetch_tasks.get(task_id, {}).get('running'):
+        return jsonify({'success': True, 'async': True, 'task_id': task_id, 'already_running': True})
+    _fetch_tasks[task_id] = {'running': True, 'done': False}
+    threading.Thread(target=_run_task, args=(task_id, fetcher.fetch_prices_from_lorhappy),
+                     kwargs={'set_code': set_code}, daemon=True).start()
+    return jsonify({'success': True, 'async': True, 'task_id': task_id})
 
 
 @app.route('/api/fetch/cards', methods=['POST'])
 def api_fetch_cards():
     db.init_db()
-    return jsonify(fetcher.fetch_cards())
+    task_id = 'fetch_cards'
+    if _fetch_tasks.get(task_id, {}).get('running'):
+        return jsonify({'success': True, 'async': True, 'task_id': task_id, 'already_running': True})
+    _fetch_tasks[task_id] = {'running': True, 'done': False}
+    threading.Thread(target=_run_task, args=(task_id, fetcher.fetch_cards),
+                     daemon=True).start()
+    return jsonify({'success': True, 'async': True, 'task_id': task_id})
 
 
 @app.route('/api/fetch/jp-decks', methods=['POST'])
 def api_fetch_jp_decks():
     db.init_db()
-    data = request.json or {}
+    data      = request.json or {}
     max_pages = int(data.get('max_pages', 5))
-    return jsonify(fetcher.fetch_jp_decks(max_pages=max_pages))
+    task_id   = 'fetch_jp_decks'
+    if _fetch_tasks.get(task_id, {}).get('running'):
+        return jsonify({'success': True, 'async': True, 'task_id': task_id, 'already_running': True})
+    _fetch_tasks[task_id] = {'running': True, 'done': False}
+    threading.Thread(target=_run_task, args=(task_id, fetcher.fetch_jp_decks),
+                     kwargs={'max_pages': max_pages}, daemon=True).start()
+    return jsonify({'success': True, 'async': True, 'task_id': task_id})
+
+
+@app.route('/api/fetch/status/<task_id>')
+def api_fetch_status(task_id):
+    status = _fetch_tasks.get(task_id, {'running': False, 'done': False, 'not_started': True})
+    return jsonify(status)
 
 
 @app.route('/api/sets')
