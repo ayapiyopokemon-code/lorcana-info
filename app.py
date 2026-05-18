@@ -3,6 +3,7 @@ import json
 import base64
 import os
 import urllib.parse
+import traceback
 import database as db
 import fetcher
 
@@ -335,6 +336,34 @@ def api_fetch_jp_decks():
 def api_sets():
     db.init_db()
     return jsonify({'sets': db.get_sets()})
+
+
+@app.route('/health')
+def health():
+    """ヘルスチェック兼デバッグエンドポイント"""
+    supabase_url = os.environ.get('SUPABASE_URL', '')
+    supabase_key = os.environ.get('SUPABASE_KEY', '')
+    result = {
+        'status': 'starting',
+        'supabase_url_set': bool(supabase_url),
+        'supabase_key_set': bool(supabase_key),
+        'supabase_url_prefix': supabase_url[:30] if supabase_url else '',
+    }
+    try:
+        count = db.get_card_count()
+        result['status'] = 'ok'
+        result['card_count'] = count
+    except Exception as e:
+        result['status'] = 'error'
+        result['error'] = str(e)
+        result['traceback'] = traceback.format_exc()
+    return jsonify(result)
+
+
+@app.errorhandler(500)
+def internal_error(e):
+    tb = traceback.format_exc()
+    return jsonify({'error': str(e), 'traceback': tb}), 500
 
 
 if __name__ == '__main__':

@@ -1,15 +1,21 @@
 import os
-from supabase import create_client, Client
+from supabase import create_client
 
-SUPABASE_URL = os.environ.get('SUPABASE_URL', '')
-SUPABASE_KEY = os.environ.get('SUPABASE_KEY', '')
+SUPABASE_URL = os.environ.get('SUPABASE_URL', '').strip()
+SUPABASE_KEY = os.environ.get('SUPABASE_KEY', '').strip()
 
-_client: Client = None
+_client = None
 
 
-def _sb() -> Client:
+def _sb():
     global _client
     if _client is None:
+        if not SUPABASE_URL or not SUPABASE_KEY:
+            raise RuntimeError(
+                f'Supabase env vars missing: '
+                f'SUPABASE_URL={"set" if SUPABASE_URL else "EMPTY"}, '
+                f'SUPABASE_KEY={"set" if SUPABASE_KEY else "EMPTY"}'
+            )
         _client = create_client(SUPABASE_URL, SUPABASE_KEY)
     return _client
 
